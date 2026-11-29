@@ -60,7 +60,7 @@
       </div>
     </div>
     <div id="err"></div>
-    <div class="ver" id="ver">версия 13 · скрипт не запущен</div>
+    <div class="ver" id="ver">версия 14 · скрипт не запущен</div>
   </div>
 </div>
 
@@ -137,6 +137,40 @@
   </div>
 </div>
 
+<div id="editModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="prof-name">Изменить профиль</div>
+    <div class="field" style="width:100%"><input id="eName" placeholder="Имя (3–20 символов)" maxlength="20" autocapitalize="none"></div>
+    <div class="field" style="width:100%"><textarea id="eBio" rows="3" maxlength="100" placeholder="О себе (до 100 символов)"></textarea></div>
+    <div id="eErr" class="prof-err"></div>
+    <button id="saveEdit" type="button" class="pbtn primary">Сохранить</button>
+    <button id="closeEdit" type="button" class="pbtn ghost">Отмена</button>
+  </div>
+</div>
+
+<div id="delModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="prof-name">Удалить аккаунт</div>
+    <div class="warn">Это навсегда: профиль, аватарка, обои и все твои сообщения и фото будут удалены, а личные чаты пропадут и у собеседников.</div>
+    <div class="auth-hint" id="dHint"></div>
+    <div class="field" style="width:100%"><input id="dName" placeholder="Твоё имя" autocapitalize="none"></div>
+    <div id="dPassWrap" class="field hidden" style="width:100%"><input id="dPass" type="password" placeholder="Пароль" autocomplete="current-password"></div>
+    <div id="dErr" class="prof-err"></div>
+    <button id="confirmDel" type="button" class="pbtn danger">Удалить навсегда</button>
+    <button id="closeDel" type="button" class="pbtn ghost">Отмена</button>
+  </div>
+</div>
+
+<div id="contactModal" class="modal hidden">
+  <div class="modal-card">
+    <div id="cAvatar" class="prof-avatar"></div>
+    <div class="prof-name" id="cName"></div>
+    <div class="auth-hint" id="cStatus"></div>
+    <div class="prof-bio" id="cBio"></div>
+    <button id="closeContact" type="button" class="pbtn ghost">Закрыть</button>
+  </div>
+</div>
+
 <div id="passModal" class="modal hidden">
   <div class="modal-card">
     <div class="prof-name">Смена пароля</div>
@@ -163,16 +197,19 @@
   <div class="modal-card">
     <div id="profAvatar" class="prof-avatar"></div>
     <div class="prof-name" id="profName"></div>
+    <div class="prof-bio" id="profBio"></div>
     <input type="file" id="file" accept="image/*" class="hidden">
     <div class="prof-btns">
       <button id="pickPhoto" type="button" class="pbtn primary">Выбрать фото</button>
       <button id="removePhoto" type="button" class="pbtn">Убрать фото</button>
     </div>
     <div id="profErr" class="prof-err"></div>
+    <button id="editProfile" type="button" class="pbtn">Изменить профиль</button>
     <button id="openWall" type="button" class="pbtn">Обои чата</button>
     <button id="openPass" type="button" class="pbtn">Сменить пароль</button>
     <button id="logoutAll" type="button" class="pbtn">Выйти на всех устройствах</button>
     <button id="logoutBtn" type="button" class="pbtn danger">Выйти из аккаунта</button>
+    <button id="deleteAcc" type="button" class="pbtn danger">Удалить аккаунт</button>
     <button id="closeProfile" type="button" class="pbtn ghost">Закрыть</button>
   </div>
 </div>
@@ -182,6 +219,7 @@
 <script src="/security.js"></script>
 <script src="/auth.js"></script>
 <script src="/groups.js"></script>
+<script src="/profile.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

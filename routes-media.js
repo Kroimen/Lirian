@@ -4,7 +4,8 @@ const express = require('express');
 module.exports = function ({ app, io, q, auth, wrap, chat }) {
 app.get('/api/me', auth, wrap(async (req, res) => {
   const r = await q(
-    `SELECT id, username, avatar_v, (avatar IS NOT NULL) AS has_avatar,
+    `SELECT id, username, bio, avatar_v, (avatar IS NOT NULL) AS has_avatar,
+            (password_hash IS NOT NULL) AS has_password,
             wallpaper, wallpaper_v, (wallpaper_img IS NOT NULL) AS has_wallpaper_img
      FROM users WHERE id = $1`,
     [req.user.id]

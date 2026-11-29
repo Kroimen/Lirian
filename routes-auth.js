@@ -62,9 +62,15 @@ module.exports = function ({ app, io, q, auth, wrap, sign, SECRET }) {
   app.put('/api/password', auth, wrap(async (req, res) => {
     const { current, next } = req.body || {};
     if (String(next || '').length < 8) return res.status(400).json({ error: 'Новый пароль: от 8 символов' });
+    const pk = 'pw|' + req.user.id;
+    if (blocked(pk)) return res.status(429).json({ error: 'Слишком много попыток. Подожди 15 минут' });
     const r = await q('SELECT password_hash FROM users WHERE id = $1', [req.user.id]);
     const hash = r.rows[0] && r.rows[0].password_hash;
-    if (!hash || !(await bcrypt.compare(String(current || ''), hash))) return res.status(400).json({ error: 'Текущий пароль неверный' });
+    if (!hash || !(await bcrypt.compare(String(current || ''), hash))) {
+      failed(pk);
+      return res.status(400).json({ error: 'Текущий пароль неверный' });
+    }
+    attempts.delete(pk);
     const u = await q(
       'UPDATE users SET password_hash = $1, token_v = token_v + 1 WHERE id = $2 RETURNING id, username, token_v',
       [await bcrypt.hash(String(next), 10), req.user.id]

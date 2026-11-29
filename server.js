@@ -56,6 +56,7 @@ async function init() {
   )`);
   await q('CREATE INDEX IF NOT EXISTS idx_pair ON messages (from_id, to_id, id)');
   await q('ALTER TABLE messages ADD COLUMN IF NOT EXISTS group_id INTEGER');
+  await q("ALTER TABLE users ADD COLUMN IF NOT EXISTS bio TEXT NOT NULL DEFAULT ''");
   await q(`CREATE TABLE IF NOT EXISTS chat_groups (
     id SERIAL PRIMARY KEY,
     name TEXT NOT NULL,
@@ -79,7 +80,7 @@ const io = new Server(server);
 
 // Файлы лежат в корне репозитория, поэтому отдаём только нужные
 app.get('/', (req, res) => res.sendFile(__dirname + '/index.html'));
-for (const f of ['logo.jpg', 'base.css', 'extra.css', 'photos.js', 'wallpapers.js', 'security.js', 'auth.js', 'groups.js', 'app.js', 'privacy.html']) {
+for (const f of ['logo.jpg', 'base.css', 'extra.css', 'photos.js', 'wallpapers.js', 'security.js', 'auth.js', 'groups.js', 'profile.js', 'app.js', 'privacy.html']) {
   app.get('/' + f, (req, res) => res.sendFile(__dirname + '/' + f));
 }
 
@@ -106,7 +107,7 @@ fetch('/').then(function (r) {
   log('Есть конец файла: ' + (t.indexOf('</ht' + 'ml>') > -1));
   log('Скрипт-блоков в ней: ' + (t.split('<scr' + 'ipt').length - 1));
 }).catch(function (e) { log('Главная страница, ошибка: ' + e.message); });
-['/', '/base.css', '/extra.css', '/photos.js', '/wallpapers.js', '/security.js', '/auth.js', '/groups.js', '/app.js'].forEach(function (u) {
+['/', '/base.css', '/extra.css', '/photos.js', '/wallpapers.js', '/security.js', '/auth.js', '/groups.js', '/profile.js', '/app.js'].forEach(function (u) {
   fetch(u, { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
     var ok = t.slice(-30).indexOf('END') > -1 || t.indexOf('</ht' + 'ml>') > -1;
     log('Файл ' + u + ': ' + t.length + ' символов, конец на месте: ' + ok);
@@ -144,11 +145,12 @@ require('./routes-auth')({ app, io, q, auth, wrap, sign, SECRET });
 const chat = require('./chatcore')({ q, io });
 require('./routes-media')({ app, io, q, auth, wrap, chat });
 require('./routes-groups')({ app, io, q, auth, wrap });
+require('./routes-profile')({ app, io, q, pool, auth, wrap });
 
 // Список собеседников с последним сообщением для превью
 app.get('/api/users', auth, wrap(async (req, res) => {
   const r = await q(
-    `SELECT u.id, u.username, u.avatar_v, (u.avatar IS NOT NULL) AS has_avatar, lm.text AS last_text, lm.from_id AS last_from, lm.created_at AS last_at, lm.has_image AS last_image
+    `SELECT u.id, u.username, u.bio, u.avatar_v, (u.avatar IS NOT NULL) AS has_avatar, lm.text AS last_text, lm.from_id AS last_from, lm.created_at AS last_at, lm.has_image AS last_image
      FROM users u
      LEFT JOIN LATERAL (
        SELECT m.text, m.from_id, m.created_at, (m.image IS NOT NULL) AS has_image FROM messages m

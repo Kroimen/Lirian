@@ -102,7 +102,7 @@ function initGroups() {
       await loadUsers();
     } catch (e) { $('gErr').textContent = e.message; }
   };
-  document.querySelector('.header-info').onclick = openGroupInfo;
+  document.querySelector('.header-info').onclick = () => { if (peer && peer.id < 0) openGroupInfo(); else openContact(); };
   ['pickModal', 'groupModal'].forEach((id) => $(id).addEventListener('click', (e) => { if (e.target.id === id) $(id).classList.add('hidden'); }));
 }
 // END

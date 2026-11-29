@@ -62,6 +62,7 @@ function renderMe() {
   $('menu').replaceChildren(makeAvatar(me, false));
   $('profAvatar').replaceChildren(makeAvatar(me, false));
   $('profName').textContent = me.username;
+  $('profBio').textContent = me.bio || '';
   $('removePhoto').classList.toggle('hidden', !me.has_avatar);
 }
 function setMyAvatar(has, v) {
@@ -151,7 +152,7 @@ async function loadUsers() {
   if (peer) {
     const fresh = users.find((x) => x.id === peer.id);
     if (fresh) { peer = fresh; updateHeader(); }
-    else if (peer.id < 0) closeChat();   // группу удалили или нас из неё убрали
+    else closeChat();   // группу или аккаунт собеседника удалили, либо нас убрали из группы
   }
   renderUsers();
 }
@@ -210,7 +211,7 @@ function closeChat() {
 
 function updateHeader() {
   if (!peer) return;
-  document.querySelector('.header-info').classList.toggle('clickable', !!peer.is_group);
+  document.querySelector('.header-info').classList.toggle('clickable', !isSelf(peer));
   $('headAvatar').replaceChildren(isSelf(peer) ? noteAvatar() : makeAvatar(peer, true));
   $('headName').textContent = displayName(peer);
   if (peer.is_group) {
@@ -343,6 +344,7 @@ initWallpapers();
 initSecurity();
 initAuth();
 initGroups();
-$('ver').textContent = 'версия 13 · готово';
+initProfile();
+$('ver').textContent = 'версия 14 · готово';
 if (token && me) start();
 // END
