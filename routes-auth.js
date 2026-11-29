@@ -1,7 +1,78 @@
-// Вход по коду из письма и выход на всех устройствах
+// Вход по паролю (по умолчанию) или по коду из письма (AUTH_MODE=email), выход на всех устройствах
 const crypto = require('crypto');
+const bcrypt = require('bcryptjs');
 
 module.exports = function ({ app, io, q, auth, wrap, sign, SECRET }) {
+  // Режим входа задаётся переменной AUTH_MODE в Render: пусто = пароль, email = код из письма
+  const passMode = () => process.env.AUTH_MODE !== 'email';
+  app.get('/api/auth/mode', (req, res) => res.json({ mode: passMode() ? 'password' : 'email' }));
+
+  // Защита от подбора пароля и спама регистрациями: не больше 10 попыток за 15 минут
+  const attempts = new Map();
+  const blocked = (key) => {
+    if (attempts.size > 5000) attempts.clear();
+    const a = attempts.get(key);
+    if (a && Date.now() - a.t > 15 * 60 * 1000) { attempts.delete(key); return false; }
+    return !!a && a.n >= 10;
+  };
+  const failed = (key) => { const a = attempts.get(key) || { n: 0, t: Date.now() }; a.n++; attempts.set(key, a); };
+
+  app.post('/api/auth/register', wrap(async (req, res) => {
+    if (!passMode()) return res.status(404).json({ error: 'Регистрация по паролю выключена' });
+    if (blocked('reg|' + req.ip)) return res.status(429).json({ error: 'Слишком много попыток. Подожди 15 минут' });
+    failed('reg|' + req.ip);
+    const { username, password } = req.body || {};
+    if (!/^[\p{L}\d_.-]{3,20}$/u.test(username || '') || String(password || '').length < 8) {
+      return res.status(400).json({ error: 'Имя: 3–20 символов (буквы, цифры, _ . -), пароль: от 8 символов' });
+    }
+    try {
+      const hash = await bcrypt.hash(String(password), 10);
+      const r = await q('INSERT INTO users (username, password_hash) VALUES ($1, $2) RETURNING id, username, token_v', [username, hash]);
+      const u = r.rows[0];
+      io.emit('users-changed');
+      res.json({ token: sign(u), user: { id: u.id, username: u.username, has_avatar: false, avatar_v: 0 } });
+    } catch (e) {
+      if (e.code === '23505') return res.status(409).json({ error: 'Это имя уже занято' });
+      throw e;
+    }
+  }));
+
+  app.post('/api/auth/login', wrap(async (req, res) => {
+    if (!passMode()) return res.status(404).json({ error: 'Вход по паролю выключен' });
+    const { username, password } = req.body || {};
+    const key = req.ip + '|' + String(username || '').toLowerCase();
+    if (blocked(key)) return res.status(429).json({ error: 'Слишком много попыток. Подожди 15 минут' });
+    const r = await q(
+      'SELECT id, username, password_hash, token_v, avatar_v, (avatar IS NOT NULL) AS has_avatar FROM users WHERE username = $1',
+      [String(username || '')]
+    );
+    const row = r.rows[0];
+    if (!row || !row.password_hash || !(await bcrypt.compare(String(password || ''), row.password_hash))) {
+      failed(key);
+      return res.status(401).json({ error: 'Неверное имя или пароль' });
+    }
+    attempts.delete(key);
+    res.json({
+      token: sign(row),
+      user: { id: row.id, username: row.username, has_avatar: row.has_avatar, avatar_v: row.avatar_v },
+    });
+  }));
+
+  // Смена пароля: входы на других устройствах перестают работать
+  app.put('/api/password', auth, wrap(async (req, res) => {
+    const { current, next } = req.body || {};
+    if (String(next || '').length < 8) return res.status(400).json({ error: 'Новый пароль: от 8 символов' });
+    const r = await q('SELECT password_hash FROM users WHERE id = $1', [req.user.id]);
+    const hash = r.rows[0] && r.rows[0].password_hash;
+    if (!hash || !(await bcrypt.compare(String(current || ''), hash))) return res.status(400).json({ error: 'Текущий пароль неверный' });
+    const u = await q(
+      'UPDATE users SET password_hash = $1, token_v = token_v + 1 WHERE id = $2 RETURNING id, username, token_v',
+      [await bcrypt.hash(String(next), 10), req.user.id]
+    );
+    io.in('user:' + req.user.id).disconnectSockets(true);
+    res.json({ token: sign(u.rows[0]) });
+  }));
+
 // ---- Вход по коду из письма ----
 const normEmail = (e) => {
   const v = String(e || '').trim().toLowerCase();
@@ -53,6 +124,7 @@ async function sendMail(to, subject, text) {
 }
 
 app.post('/api/auth/request', wrap(async (req, res) => {
+  if (passMode()) return res.status(404).json({ error: 'Вход по почте выключен' });
   const email = normEmail(req.body && req.body.email);
   if (!email) return res.status(400).json({ error: 'Введи правильный адрес почты' });
   const limit = mailLimit(email, req.ip);
@@ -74,6 +146,7 @@ app.post('/api/auth/request', wrap(async (req, res) => {
 }));
 
 app.post('/api/auth/verify', wrap(async (req, res) => {
+  if (passMode()) return res.status(404).json({ error: 'Вход по почте выключен' });
   const body = req.body || {};
   const email = normEmail(body.email);
   const code = String(body.code || '').replace(/\D/g, '');

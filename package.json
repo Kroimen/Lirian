@@ -1,8 +1,9 @@
 {
   "name": "lirian",
-  "version": "0.2.0",
+  "version": "0.4.0",
   "main": "server.js",
   "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
   "dependencies": {
     "bcryptjs": "^2.4.3",
     "express": "^4.19.2",

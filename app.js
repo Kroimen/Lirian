@@ -343,6 +343,6 @@ initWallpapers();
 initSecurity();
 initAuth();
 initGroups();
-$('ver').textContent = 'версия 12 · готово';
+$('ver').textContent = 'версия 13 · готово';
 if (token && me) start();
 // END

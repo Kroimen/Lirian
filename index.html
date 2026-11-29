@@ -37,20 +37,30 @@
       <img src="/logo.jpg" alt="Lirian">
       <div class="logo-text">Lirian</div>
     </div>
-    <div id="stepEmail" class="field"><input id="email" type="email" inputmode="email" placeholder="Твоя почта" autocomplete="email" autocapitalize="none"></div>
-    <div id="stepCode" class="hidden">
-      <div class="auth-hint" id="codeHint"></div>
-      <div class="field"><input id="code" inputmode="numeric" maxlength="8" placeholder="Код из письма" autocomplete="one-time-code"></div>
-      <div id="nameField" class="field hidden"><input id="newName" placeholder="Придумай имя (3–20 символов)" autocapitalize="none"></div>
+    <div id="emailForm" class="hidden">
+      <div id="stepEmail" class="field"><input id="email" type="email" inputmode="email" placeholder="Твоя почта" autocomplete="email" autocapitalize="none"></div>
+      <div id="stepCode" class="hidden">
+        <div class="auth-hint" id="codeHint"></div>
+        <div class="field"><input id="code" inputmode="numeric" maxlength="8" placeholder="Код из письма" autocomplete="one-time-code"></div>
+        <div id="nameField" class="field hidden"><input id="newName" placeholder="Придумай имя (3–20 символов)" autocapitalize="none"></div>
+      </div>
+      <div class="auth-btns">
+        <button id="getCode" class="primary">Получить код</button>
+        <button id="verify" class="primary hidden">Войти</button>
+        <button id="backBtn" class="hidden">Назад</button>
+      </div>
+      <button id="resend" class="linkbtn hidden" type="button">Отправить код ещё раз</button>
+    </div>
+    <div id="passForm" class="hidden">
+      <div class="field"><input id="username" placeholder="Имя пользователя" autocomplete="username" autocapitalize="none"></div>
+      <div class="field"><input id="password" type="password" placeholder="Пароль (от 8 символов)" autocomplete="current-password"></div>
+      <div class="auth-btns">
+        <button id="login" class="primary">Войти</button>
+        <button id="register">Создать аккаунт</button>
+      </div>
     </div>
     <div id="err"></div>
-    <div class="auth-btns">
-      <button id="getCode" class="primary">Получить код</button>
-      <button id="verify" class="primary hidden">Войти</button>
-      <button id="backBtn" class="hidden">Назад</button>
-    </div>
-    <button id="resend" class="linkbtn hidden" type="button">Отправить код ещё раз</button>
-    <div class="ver" id="ver">версия 12 · скрипт не запущен</div>
+    <div class="ver" id="ver">версия 13 · скрипт не запущен</div>
   </div>
 </div>
 
@@ -127,6 +137,18 @@
   </div>
 </div>
 
+<div id="passModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="prof-name">Смена пароля</div>
+    <div class="field" style="width:100%"><input id="pCur" type="password" placeholder="Текущий пароль" autocomplete="current-password"></div>
+    <div class="field" style="width:100%"><input id="pNew" type="password" placeholder="Новый пароль (от 8 символов)" autocomplete="new-password"></div>
+    <div class="field" style="width:100%"><input id="pNew2" type="password" placeholder="Повтори новый пароль" autocomplete="new-password"></div>
+    <div id="passErr" class="prof-err"></div>
+    <button id="savePass" type="button" class="pbtn primary">Сменить пароль</button>
+    <button id="closePass" type="button" class="pbtn ghost">Отмена</button>
+  </div>
+</div>
+
 <div id="wallModal" class="modal hidden">
   <div class="modal-card wall-card">
     <div class="prof-name">Обои чата</div>
@@ -148,6 +170,7 @@
     </div>
     <div id="profErr" class="prof-err"></div>
     <button id="openWall" type="button" class="pbtn">Обои чата</button>
+    <button id="openPass" type="button" class="pbtn">Сменить пароль</button>
     <button id="logoutAll" type="button" class="pbtn">Выйти на всех устройствах</button>
     <button id="logoutBtn" type="button" class="pbtn danger">Выйти из аккаунта</button>
     <button id="closeProfile" type="button" class="pbtn ghost">Закрыть</button>
