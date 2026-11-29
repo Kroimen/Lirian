@@ -185,10 +185,10 @@ function renderUsers() {
     if (u.last_at) top.append(el('div', 'chat-time', fmtList(toDate(u.last_at))));
     const bottom = el('div', 'chat-bottom');
     const prev = el('div', 'chat-preview');
-    if (u.last_text || u.last_image) {
+    if (u.last_text || u.last_image || u.last_sticker) {
       const who = u.is_group ? (u.last_from === me.id ? 'Вы' : u.last_name) : (u.last_from === me.id && !isSelf(u) ? 'Вы' : '');
       if (who) prev.append(el('span', 'you', who + ' · '));
-      prev.append(document.createTextNode((u.last_image ? '📷 ' : '') + (u.last_text || (u.last_image ? 'Фото' : ''))));
+      prev.append(document.createTextNode((u.last_image ? '📷 ' : '') + (u.last_sticker ? '🖼 Стикер' : u.last_text || (u.last_image ? 'Фото' : ''))));
     } else prev.textContent = isSelf(u) ? 'Заметки, ссылки и фото для себя' : 'Нет сообщений';
     bottom.append(prev);
     if (unread.get(u.id)) bottom.append(el('div', 'badge', String(unread.get(u.id))));
@@ -231,6 +231,7 @@ function updateHeader() {
 
 async function openChat(u) {
   peer = u;
+  $('picker').classList.add('hidden');
   unread.delete(u.id);
   lastDay = '';
   $('placeholder').classList.add('hidden');
@@ -258,7 +259,7 @@ function addMessage(m) {
   if (hint) hint.remove();
   if (day !== lastDay) { box.append(el('div', 'date-pill', fmtDay(d))); lastDay = day; }
   const out = m.from_id === me.id;
-  const msg = el('div', 'message ' + (out ? 'out' : 'in'));
+  const msg = el('div', 'message ' + (out ? 'out' : 'in') + (m.sticker_id ? ' sticker' : ''));
   const bubble = el('div', 'bubble');
   const meta = el('div', 'bubble-meta');
   meta.append(el('span', null, fmtTime(d)));
@@ -267,6 +268,14 @@ function addMessage(m) {
     const who = el('div', 'sender', m.from_name || '');
     who.style.color = GRADS[Math.abs(m.from_id) % GRADS.length][1];
     bubble.append(who);
+  }
+  if (m.sticker_id) {
+    const st = el('img', 'msg-sticker');
+    st.alt = 'Стикер';
+    st.src = '/api/sticker/' + m.sticker_id;
+    st.onload = () => { box.scrollTop = box.scrollHeight; };
+    st.onerror = () => st.replaceWith(el('div', 'bubble-text', '🖼 Стикер недоступен'));
+    bubble.append(st);
   }
   if (m.has_image) {
     const img = el('img', 'msg-img');
@@ -289,7 +298,7 @@ function onMessage(m) {
   const otherId = m.group_id ? m.to_id : (m.from_id === me.id ? m.to_id : m.from_id);
   const u = users.find((x) => x.id === otherId);
   if (u) {
-    u.last_text = m.text; u.last_from = m.from_id; u.last_at = m.created_at; u.last_image = m.has_image; u.last_name = m.from_name;
+    u.last_text = m.text; u.last_from = m.from_id; u.last_at = m.created_at; u.last_image = m.has_image; u.last_sticker = m.sticker_id; u.last_name = m.from_name;
     users.sort((a, b) => (b.last_at || '').localeCompare(a.last_at || '') || a.username.localeCompare(b.username));
   } else { loadUsers(); }
   if (peer && peer.id === otherId) addMessage(m);
@@ -345,6 +354,7 @@ initSecurity();
 initAuth();
 initGroups();
 initProfile();
-$('ver').textContent = 'версия 14 · готово';
+initPicker();
+$('ver').textContent = 'версия 15 · готово';
 if (token && me) start();
 // END

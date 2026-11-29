@@ -60,7 +60,7 @@
       </div>
     </div>
     <div id="err"></div>
-    <div class="ver" id="ver">версия 14 · скрипт не запущен</div>
+    <div class="ver" id="ver">версия 15 · скрипт не запущен</div>
   </div>
 </div>
 
@@ -100,9 +100,20 @@
 
       <div class="messages" id="messages"></div>
 
+      <div id="picker" class="picker hidden">
+        <div class="picker-tabs">
+          <button type="button" data-tab="emoji" class="on">Эмодзи</button>
+          <button type="button" data-tab="stickers">Стикеры</button>
+          <button type="button" data-tab="gifs">GIF</button>
+        </div>
+        <div id="pickerBody" class="picker-body"></div>
+        <input type="file" id="gifFile" accept="image/gif" multiple class="hidden">
+      </div>
+
       <div class="input-area">
         <button class="tool-btn" id="attach" type="button" title="Фото">＋</button>
         <input type="file" id="photoFile" accept="image/*" multiple class="hidden">
+        <button class="tool-btn" id="emojiBtn" type="button" title="Эмодзи, стикеры, GIF">😊</button>
         <div class="input-box">
           <textarea id="text" rows="1" placeholder="Написать сообщение..."></textarea>
         </div>
@@ -113,6 +124,20 @@
 </div>
 
 <div id="lightbox" class="hidden"><img id="lightImg" alt=""></div>
+
+<div id="stickerModal" class="modal hidden">
+  <div class="modal-card wall-card">
+    <div class="prof-name">Стикеры</div>
+    <div class="picker-tabs" style="width:100%">
+      <button type="button" data-st="catalog" class="on">Каталог</button>
+      <button type="button" data-st="mine">Мои паки</button>
+    </div>
+    <div id="stBody" class="pick-list" style="max-height:52vh"></div>
+    <input type="file" id="stickerFile" accept="image/*" multiple class="hidden">
+    <div id="stErr" class="prof-err"></div>
+    <button id="closeSt" type="button" class="pbtn primary">Готово</button>
+  </div>
+</div>
 
 <div id="pickModal" class="modal hidden">
   <div class="modal-card">
@@ -218,6 +243,8 @@
 <script src="/wallpapers.js"></script>
 <script src="/security.js"></script>
 <script src="/auth.js"></script>
+<script src="/emoji.js"></script>
+<script src="/stickers.js"></script>
 <script src="/groups.js"></script>
 <script src="/profile.js"></script>
 <script src="/app.js"></script>

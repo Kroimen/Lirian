@@ -93,12 +93,12 @@ app.get('/api/photo/:id', auth, wrap(async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) return res.status(404).end();
   const r = await q(
-    `SELECT image FROM messages WHERE id = $1 AND image IS NOT NULL AND (from_id = $2 OR to_id = $2
+    `SELECT image, image_type FROM messages WHERE id = $1 AND image IS NOT NULL AND (from_id = $2 OR to_id = $2
        OR group_id IN (SELECT group_id FROM group_members WHERE user_id = $2))`,
     [id, req.user.id]
   );
   if (!r.rows[0]) return res.status(404).end();
-  res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=31536000, immutable' });
+  res.set({ 'Content-Type': r.rows[0].image_type || 'image/jpeg', 'Cache-Control': 'private, max-age=31536000, immutable' });
   res.send(r.rows[0].image);
 }));
 };

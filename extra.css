@@ -99,4 +99,34 @@
 .field textarea { border: none; background: transparent; outline: none; color: var(--text); font: inherit; font-size: 14px; width: 100%; resize: none; }
 .field textarea::placeholder { color: var(--text-dim); }
 .warn { font-size: 13px; color: #fb7185; text-align: center; line-height: 1.4; }
+
+/* ---- эмодзи, стикеры, GIF ---- */
+.picker { height: 270px; display: flex; flex-direction: column; border-top: 1px solid var(--border); background: var(--panel-solid); }
+.picker-tabs { display: flex; gap: 6px; padding: 8px 10px; }
+.picker-tabs button { flex: 1; padding: 7px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); font: inherit; font-size: 13px; cursor: pointer; }
+.picker-tabs button.on { color: var(--text); border-color: var(--primary); background: rgba(93, 51, 176, 0.25); }
+.picker-body { flex: 1; overflow-y: auto; padding: 4px 10px 10px; }
+.picker-label { font-size: 12px; color: var(--text-dim); margin: 8px 2px 4px; }
+.emoji-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 2px; }
+.emoji-grid button { font-size: 24px; background: none; border: none; padding: 4px; border-radius: 8px; cursor: pointer; }
+.emoji-grid button:active { background: var(--surface); }
+.pack-row { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 8px; }
+.pack-row button { flex: none; width: 42px; height: 42px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 18px; cursor: pointer; padding: 3px; }
+.pack-row button.on { border-color: var(--primary); }
+.pack-row img { width: 100%; height: 100%; object-fit: contain; }
+.stk-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0; }
+.stk-grid img { width: 100%; aspect-ratio: 1; object-fit: contain; cursor: pointer; }
+.gif-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+.gif-cell { position: relative; aspect-ratio: 1; }
+.gif-cell img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; cursor: pointer; background: var(--surface); }
+.gif-cell .x { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; border: none; border-radius: 50%; background: rgba(8, 5, 20, 0.7); color: #fff; font-size: 11px; cursor: pointer; }
+.msg-sticker { display: block; width: 160px; max-width: 100%; height: auto; }
+.message.sticker .bubble { background: none !important; border: none !important; box-shadow: none !important; padding: 0 !important; }
+.pack-card { display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 8px; }
+.pack-card img { width: 48px; height: 48px; object-fit: contain; flex: none; }
+.pack-card .n { flex: 1; min-width: 0; font-size: 14px; }
+.pack-card .sub { font-size: 12px; color: var(--text-dim); }
+.pack-card .pbtn { width: auto; flex: none; padding: 8px 12px; }
+.pack-edit { display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid var(--border); border-radius: 12px; margin-top: 10px; }
+.stk-grid.small { grid-template-columns: repeat(5, 1fr); gap: 6px; }
 /* END */

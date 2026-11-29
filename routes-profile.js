@@ -50,6 +50,10 @@ module.exports = function ({ app, io, q, pool, auth, wrap }) {
       await c.query('DELETE FROM chat_groups WHERE owner_id = $1', [id]);
       await c.query('DELETE FROM group_members WHERE user_id = $1 OR group_id NOT IN (SELECT id FROM chat_groups)', [id]);
       await c.query('DELETE FROM messages WHERE from_id = $1 OR to_id = $1', [id]);
+      await c.query('DELETE FROM stickers WHERE pack_id IN (SELECT id FROM sticker_packs WHERE owner_id = $1)', [id]);
+      await c.query('DELETE FROM user_packs WHERE user_id = $1 OR pack_id IN (SELECT id FROM sticker_packs WHERE owner_id = $1)', [id]);
+      await c.query('DELETE FROM sticker_packs WHERE owner_id = $1', [id]);
+      await c.query('DELETE FROM user_gifs WHERE user_id = $1', [id]);
       await c.query('DELETE FROM login_codes WHERE email = (SELECT email FROM users WHERE id = $1)', [id]);
       await c.query('DELETE FROM users WHERE id = $1', [id]);
       await c.query('COMMIT');

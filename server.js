@@ -56,6 +56,22 @@ async function init() {
   )`);
   await q('CREATE INDEX IF NOT EXISTS idx_pair ON messages (from_id, to_id, id)');
   await q('ALTER TABLE messages ADD COLUMN IF NOT EXISTS group_id INTEGER');
+  await q('ALTER TABLE messages ADD COLUMN IF NOT EXISTS sticker_id INTEGER');
+  await q('ALTER TABLE messages ADD COLUMN IF NOT EXISTS image_type TEXT');
+  await q(`CREATE TABLE IF NOT EXISTS sticker_packs (
+    id SERIAL PRIMARY KEY, owner_id INTEGER NOT NULL, name TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  )`);
+  await q(`CREATE TABLE IF NOT EXISTS stickers (
+    id SERIAL PRIMARY KEY, pack_id INTEGER NOT NULL, image BYTEA NOT NULL, mime TEXT NOT NULL, pos INTEGER NOT NULL DEFAULT 0
+  )`);
+  await q('CREATE INDEX IF NOT EXISTS idx_stickers_pack ON stickers (pack_id, id)');
+  await q(`CREATE TABLE IF NOT EXISTS user_packs (
+    user_id INTEGER NOT NULL, pack_id INTEGER NOT NULL, added_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (user_id, pack_id)
+  )`);
+  await q(`CREATE TABLE IF NOT EXISTS user_gifs (
+    id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL, gif BYTEA NOT NULL, thumb BYTEA, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  )`);
+  await q('CREATE INDEX IF NOT EXISTS idx_gifs_user ON user_gifs (user_id, id)');
   await q("ALTER TABLE users ADD COLUMN IF NOT EXISTS bio TEXT NOT NULL DEFAULT ''");
   await q(`CREATE TABLE IF NOT EXISTS chat_groups (
     id SERIAL PRIMARY KEY,
@@ -80,7 +96,7 @@ const io = new Server(server);
 
 // Файлы лежат в корне репозитория, поэтому отдаём только нужные
 app.get('/', (req, res) => res.sendFile(__dirname + '/index.html'));
-for (const f of ['logo.jpg', 'base.css', 'extra.css', 'photos.js', 'wallpapers.js', 'security.js', 'auth.js', 'groups.js', 'profile.js', 'app.js', 'privacy.html']) {
+for (const f of ['logo.jpg', 'base.css', 'extra.css', 'photos.js', 'wallpapers.js', 'security.js', 'auth.js', 'groups.js', 'profile.js', 'emoji.js', 'stickers.js', 'app.js', 'privacy.html']) {
   app.get('/' + f, (req, res) => res.sendFile(__dirname + '/' + f));
 }
 
@@ -107,7 +123,7 @@ fetch('/').then(function (r) {
   log('Есть конец файла: ' + (t.indexOf('</ht' + 'ml>') > -1));
   log('Скрипт-блоков в ней: ' + (t.split('<scr' + 'ipt').length - 1));
 }).catch(function (e) { log('Главная страница, ошибка: ' + e.message); });
-['/', '/base.css', '/extra.css', '/photos.js', '/wallpapers.js', '/security.js', '/auth.js', '/groups.js', '/profile.js', '/app.js'].forEach(function (u) {
+['/', '/base.css', '/extra.css', '/photos.js', '/wallpapers.js', '/security.js', '/auth.js', '/groups.js', '/profile.js', '/emoji.js', '/stickers.js', '/app.js'].forEach(function (u) {
   fetch(u, { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
     var ok = t.slice(-30).indexOf('END') > -1 || t.indexOf('</ht' + 'ml>') > -1;
     log('Файл ' + u + ': ' + t.length + ' символов, конец на месте: ' + ok);
@@ -146,14 +162,15 @@ const chat = require('./chatcore')({ q, io });
 require('./routes-media')({ app, io, q, auth, wrap, chat });
 require('./routes-groups')({ app, io, q, auth, wrap });
 require('./routes-profile')({ app, io, q, pool, auth, wrap });
+require('./routes-stickers')({ app, q, auth, wrap, chat });
 
 // Список собеседников с последним сообщением для превью
 app.get('/api/users', auth, wrap(async (req, res) => {
   const r = await q(
-    `SELECT u.id, u.username, u.bio, u.avatar_v, (u.avatar IS NOT NULL) AS has_avatar, lm.text AS last_text, lm.from_id AS last_from, lm.created_at AS last_at, lm.has_image AS last_image
+    `SELECT u.id, u.username, u.bio, u.avatar_v, (u.avatar IS NOT NULL) AS has_avatar, lm.text AS last_text, lm.from_id AS last_from, lm.created_at AS last_at, lm.has_image AS last_image, lm.sticker_id AS last_sticker
      FROM users u
      LEFT JOIN LATERAL (
-       SELECT m.text, m.from_id, m.created_at, (m.image IS NOT NULL) AS has_image FROM messages m
+       SELECT m.text, m.from_id, m.created_at, (m.image IS NOT NULL) AS has_image, m.sticker_id FROM messages m
        WHERE (m.from_id = u.id AND m.to_id = $1) OR (m.from_id = $1 AND m.to_id = u.id)
        ORDER BY m.id DESC LIMIT 1
      ) lm ON true
@@ -164,11 +181,11 @@ app.get('/api/users', auth, wrap(async (req, res) => {
   const g = await q(
     `SELECT -cg.id AS id, cg.name AS username, true AS is_group, false AS has_avatar, 0 AS avatar_v,
             (SELECT count(*)::int FROM group_members WHERE group_id = cg.id) AS members,
-            lm.text AS last_text, lm.from_id AS last_from, lm.created_at AS last_at, lm.has_image AS last_image, lm.from_name AS last_name
+            lm.text AS last_text, lm.from_id AS last_from, lm.created_at AS last_at, lm.has_image AS last_image, lm.sticker_id AS last_sticker, lm.from_name AS last_name
      FROM chat_groups cg
      JOIN group_members gm ON gm.group_id = cg.id AND gm.user_id = $1
      LEFT JOIN LATERAL (
-       SELECT m.text, m.from_id, m.created_at, (m.image IS NOT NULL) AS has_image, u.username AS from_name
+       SELECT m.text, m.from_id, m.created_at, (m.image IS NOT NULL) AS has_image, m.sticker_id, u.username AS from_name
        FROM messages m JOIN users u ON u.id = m.from_id
        WHERE m.group_id = cg.id ORDER BY m.id DESC LIMIT 1
      ) lm ON true`,
@@ -190,7 +207,7 @@ app.get('/api/messages/:peerId', auth, wrap(async (req, res) => {
     const gm = await q(
       `SELECT * FROM (
          SELECT m.id, m.from_id, -m.group_id AS to_id, m.group_id, m.text, m.created_at,
-                (m.image IS NOT NULL) AS has_image, u.username AS from_name
+                (m.image IS NOT NULL) AS has_image, m.sticker_id, u.username AS from_name
          FROM messages m JOIN users u ON u.id = m.from_id
          WHERE m.group_id = $1 AND m.id < $2 ORDER BY m.id DESC LIMIT 50
        ) t ORDER BY id`,
@@ -201,7 +218,7 @@ app.get('/api/messages/:peerId', auth, wrap(async (req, res) => {
   if (peer < 1) return res.status(400).json({ error: 'Неверный собеседник' });
   const r = await q(
     `SELECT * FROM (
-       SELECT id, from_id, to_id, text, created_at, (image IS NOT NULL) AS has_image FROM messages
+       SELECT id, from_id, to_id, text, created_at, (image IS NOT NULL) AS has_image, sticker_id FROM messages
        WHERE ((from_id = $1 AND to_id = $2) OR (from_id = $2 AND to_id = $1)) AND id < $3
        ORDER BY id DESC LIMIT 50
      ) t ORDER BY id`,
