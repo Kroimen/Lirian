@@ -12,7 +12,7 @@ function setTab(t) {
   document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
   if (t !== 'games') stopGame();
   if (t === 'feed') openFeedTab();
-  if (t === 'games') showGamesHub();
+  if (t === 'games') { $('tabGamesDot').classList.add('hidden'); showGamesHub(); }
 }
 
 // Число непрочитанных чатов на значке вкладки «Чаты»

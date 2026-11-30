@@ -133,6 +133,7 @@ async function start() {
   socket.on('presence', ({ id, online: on }) => { on ? online.add(id) : online.delete(id); renderUsers(); updateHeader(); });
   socket.on('users-changed', loadUsers);
   socket.on('groups-changed', loadUsers);
+  socket.on('chess-update', (d) => onChessUpdate(d));
   socket.on('feed-changed', ({ by }) => { if (by !== me.id) onFeedChanged(); });
   socket.on('wallpaper-changed', async () => {
     try { me = await api('me'); store.set('me', JSON.stringify(me)); applyWallpaper(); } catch { /* ничего */ }
@@ -361,6 +362,6 @@ initPicker();
 initTabs();
 initFeed();
 initGames();
-$('ver').textContent = 'версия 17 · готово';
+$('ver').textContent = 'версия 18 · готово';
 if (token && me) start();
 // END

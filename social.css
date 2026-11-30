@@ -95,4 +95,14 @@ body.has-tabs #app { height: calc(100% - 56px); }
 .chess-ctl .pbtn { width: auto; flex: none; padding: 8px 12px; }
 .promo { position: absolute; inset: 0; background: rgba(8, 5, 20, 0.78); display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 10px; z-index: 3; }
 .promo button { font-size: 44px; width: 68px; height: 68px; border-radius: 12px; border: 1px solid var(--border-bright); background: var(--surface); cursor: pointer; }
+
+/* шахматы онлайн */
+.chess-head { display: flex; align-items: center; gap: 8px; width: 100%; }
+.chess-head .view-title { font-size: 14px; }
+.chess-head .pbtn { width: auto; flex: none; padding: 8px 10px; }
+.chess-list { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.chess-row { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; cursor: pointer; }
+.chess-row.turn { border-color: var(--primary); box-shadow: 0 0 12px rgba(155, 109, 255, 0.4); }
+.chess-row .n { flex: 1; min-width: 0; font-size: 14px; }
+.chess-row .pbtn { width: auto; flex: none; padding: 7px 10px; }
 /* END */

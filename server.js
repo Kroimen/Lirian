@@ -80,6 +80,14 @@ async function init() {
     id SERIAL PRIMARY KEY, post_id INTEGER NOT NULL, user_id INTEGER NOT NULL, text TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
   )`);
   await q('CREATE INDEX IF NOT EXISTS idx_comments_post ON post_comments (post_id, id)');
+  await q(`CREATE TABLE IF NOT EXISTS chess_games (
+    id SERIAL PRIMARY KEY, white_id INTEGER NOT NULL, black_id INTEGER NOT NULL, inviter_id INTEGER NOT NULL,
+    fen TEXT NOT NULL, moves TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'invite',
+    result TEXT NOT NULL DEFAULT '', reason TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  )`);
+  await q('CREATE INDEX IF NOT EXISTS idx_chess_white ON chess_games (white_id)');
+  await q('CREATE INDEX IF NOT EXISTS idx_chess_black ON chess_games (black_id)');
   await q(`CREATE TABLE IF NOT EXISTS game_saves (
     user_id INTEGER NOT NULL, game TEXT NOT NULL, data TEXT NOT NULL DEFAULT '', score BIGINT NOT NULL DEFAULT 0,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (user_id, game)
@@ -110,7 +118,7 @@ const io = new Server(server);
 app.get('/', (req, res) => res.sendFile(__dirname + '/index.html'));
 // Файлы страницы лежат в корне репозитория, поэтому отдаём только перечисленные
 const CLIENT_FILES = ['base.css', 'extra.css', 'social.css', 'photos.js', 'wallpapers.js', 'security.js', 'auth.js', 'groups.js',
-  'tabs.js', 'feed.js', 'games.js', 'game-clicker.js', 'game-flappy.js', 'game-tama.js', 'chess-engine.js', 'game-chess.js',
+  'tabs.js', 'feed.js', 'games.js', 'game-clicker.js', 'game-flappy.js', 'game-tama.js', 'chess-engine.js', 'chess-online.js', 'game-chess.js',
   'profile.js', 'emoji.js', 'stickers.js', 'app.js'];
 for (const f of ['logo.jpg', 'privacy.html', ...CLIENT_FILES]) {
   app.get('/' + f, (req, res) => res.sendFile(__dirname + '/' + f));
@@ -181,6 +189,7 @@ require('./routes-profile')({ app, io, q, pool, auth, wrap });
 require('./routes-stickers')({ app, q, auth, wrap, chat });
 require('./routes-feed')({ app, io, q, auth, wrap });
 require('./routes-games')({ app, q, auth, wrap });
+require('./routes-chess')({ app, io, q, auth, wrap });
 
 // Список собеседников с последним сообщением для превью
 app.get('/api/users', auth, wrap(async (req, res) => {

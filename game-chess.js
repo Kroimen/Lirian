@@ -30,6 +30,10 @@ GAMES.chess = {
         return row;
       };
       box.append(el('div', 'chess-title', '♞ Шахматы'));
+      const online = el('button', 'pbtn primary', '👥 Играть с другом онлайн');
+      online.type = 'button';
+      online.onclick = () => ChessOnline.open(box, menu);
+      box.append(online);
       if (g && g.fen && C.status(C.fromFen(g.fen)) === 'ongoing') {
         const cont = el('button', 'pbtn primary', 'Продолжить партию');
         cont.type = 'button';
@@ -155,7 +159,7 @@ GAMES.chess = {
     }
 
     menu();
-    this.stop = () => { dead = true; if (s) save(); };
+    this.stop = () => { dead = true; ChessOnline.close(); if (s) save(); };
     this.pause = () => { if (s) save(); };
     this.debug = () => ({ fen: s ? C.toFen(s) : null, busy, wins });
   },
