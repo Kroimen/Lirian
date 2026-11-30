@@ -124,6 +124,7 @@ function loadSocketIo() {
 async function start() {
   $('auth').classList.add('hidden');
   $('app').classList.remove('hidden');
+  showTabs();
   await loadSocketIo();
   socket = io({ auth: { token } });
   socket.on('connect_error', (err) => { if (err.message === 'unauthorized') logout(); });
@@ -132,6 +133,7 @@ async function start() {
   socket.on('presence', ({ id, online: on }) => { on ? online.add(id) : online.delete(id); renderUsers(); updateHeader(); });
   socket.on('users-changed', loadUsers);
   socket.on('groups-changed', loadUsers);
+  socket.on('feed-changed', ({ by }) => { if (by !== me.id) onFeedChanged(); });
   socket.on('wallpaper-changed', async () => {
     try { me = await api('me'); store.set('me', JSON.stringify(me)); applyWallpaper(); } catch { /* ничего */ }
   });
@@ -198,6 +200,7 @@ function renderUsers() {
     box.append(item);
   });
   if (users.length === 1 && !q) box.append(el('div', 'list-empty', 'Пока здесь больше никого нет. Пригласи друга создать аккаунт'));
+  updateTabBadge();
 }
 $('search').addEventListener('input', renderUsers);
 
@@ -355,6 +358,9 @@ initAuth();
 initGroups();
 initProfile();
 initPicker();
-$('ver').textContent = 'версия 15 · готово';
+initTabs();
+initFeed();
+initGames();
+$('ver').textContent = 'версия 17 · готово';
 if (token && me) start();
 // END

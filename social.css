@@ -1,0 +1,98 @@
+/* Вкладки, лента, игры */
+#tabbar { position: fixed; left: 0; right: 0; bottom: 0; height: 56px; display: flex; background: var(--panel-solid); border-top: 1px solid var(--border); z-index: 30; }
+#tabbar button { flex: 1; background: none; border: none; color: var(--text-dim); font: inherit; font-size: 12px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; position: relative; }
+#tabbar button b { font-size: 20px; font-weight: 400; }
+#tabbar button.on { color: var(--text); }
+#tabbar button.on b { filter: drop-shadow(0 0 6px rgba(155, 109, 255, 0.9)); }
+.tab-dot { position: absolute; top: 5px; left: calc(50% + 8px); min-width: 16px; height: 16px; border-radius: 8px; background: #ec4899; color: #fff; font-size: 10px; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
+.tab-dot.plain { min-width: 9px; height: 9px; padding: 0; }
+body.has-tabs #app { height: calc(100% - 56px); }
+@media (max-width: 760px) {
+  body.has-tabs.chat-open #tabbar { display: none; }
+  body.has-tabs.chat-open #app { height: 100%; }
+}
+.view { flex: 1; display: none; flex-direction: column; overflow-y: auto; min-width: 0; padding-bottom: 24px; }
+#app[data-tab=feed] #feedView, #app[data-tab=games] #gamesView { display: flex; }
+#app[data-tab=feed] .sidebar, #app[data-tab=feed] .main, #app[data-tab=games] .sidebar, #app[data-tab=games] .main { display: none !important; }
+.view-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; position: sticky; top: 0; background: var(--panel-solid); z-index: 5; border-bottom: 1px solid var(--border); }
+.view-title { flex: 1; font-family: 'Orbitron', sans-serif; letter-spacing: 1px; font-size: 15px; }
+.view-head .pbtn { width: auto; flex: none; padding: 8px 14px; }
+.sub { font-size: 12px; color: var(--text-dim); }
+
+/* лента */
+#feedList, #feedMore, #feedNew { width: 100%; max-width: 560px; margin-left: auto; margin-right: auto; }
+.feed-new { margin-top: 10px; padding: 10px; text-align: center; border-radius: 12px; background: rgba(93, 51, 176, 0.35); cursor: pointer; font-size: 13px; }
+.post { border-bottom: 1px solid var(--border); padding: 12px 0; }
+.post-head { display: flex; align-items: center; gap: 10px; padding: 0 14px 8px; }
+.post-head .avatar { width: 38px; height: 38px; font-size: 15px; flex: none; }
+.post-who { flex: 1; display: flex; flex-direction: column; font-size: 14px; min-width: 0; }
+.post-img { display: block; width: 100%; max-height: 540px; object-fit: cover; background: var(--surface); cursor: zoom-in; min-height: 160px; }
+.post-acts { display: flex; gap: 18px; padding: 8px 14px; }
+.act { background: none; border: none; color: var(--text); font: inherit; font-size: 15px; cursor: pointer; padding: 2px; }
+.post-cap { padding: 0 14px; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-wrap; }
+.post-preview { width: 100%; max-height: 240px; object-fit: cover; border-radius: 12px; }
+.cm-row { display: flex; gap: 8px; align-items: flex-start; padding: 6px 2px; font-size: 14px; }
+.cm-row .n { flex: 1; overflow-wrap: anywhere; line-height: 1.4; }
+#feedMore { margin-top: 12px; }
+
+/* игры */
+.games-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 14px; max-width: 640px; margin: 0 auto; width: 100%; }
+.game-card { border: 1px solid var(--border); border-radius: 16px; padding: 16px 10px; background: var(--surface); cursor: pointer; display: flex; flex-direction: column; gap: 6px; text-align: center; }
+.game-card:active { border-color: var(--primary); }
+.game-card .ic { font-size: 44px; }
+.game-card .t { font-weight: 600; }
+.game-card .d { font-size: 12px; color: var(--text-dim); }
+.game-card .best { font-size: 12px; color: var(--text-muted); min-height: 16px; }
+#gameStage { display: flex; flex-direction: column; flex: 1; }
+#gameStage.hidden, #gamesHub.hidden { display: none; }
+#gameRoot { display: flex; flex-direction: column; align-items: center; padding: 14px 12px; gap: 10px; }
+.game-box { width: 100%; max-width: 420px; position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.clk-count { font-size: 34px; font-weight: 700; font-family: 'Orbitron', sans-serif; }
+.clk-star { width: 170px; height: 170px; border-radius: 50%; border: 2px solid var(--border-bright); background: radial-gradient(circle, rgba(155, 109, 255, 0.35), rgba(93, 51, 176, 0.1)); font-size: 90px; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; box-shadow: 0 0 40px rgba(155, 109, 255, 0.35); }
+.clk-star:active { transform: scale(0.94); }
+.clk-ups { width: 100%; display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.clk-up { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--border); border-radius: 12px; }
+.clk-up .n { flex: 1; font-size: 14px; }
+.clk-up .pbtn { width: auto; flex: none; padding: 9px 12px; }
+.pbtn:disabled { opacity: 0.45; cursor: default; }
+.clk-float { position: absolute; top: 150px; font-weight: 700; font-size: 22px; pointer-events: none; animation: clkfloat 0.7s ease-out forwards; }
+@keyframes clkfloat { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-70px); } }
+.flappy-cv { width: 100%; max-width: 320px; aspect-ratio: 320 / 480; border-radius: 14px; border: 1px solid var(--border); touch-action: manipulation; background: #2a1769; }
+.tama-pet { font-size: 72px; line-height: 1.2; transition: font-size 0.3s; margin-top: 6px; }
+.tama-info { font-size: 14px; text-align: center; }
+.tama-say { min-height: 18px; text-align: center; }
+.tama-bars { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.tama-bar { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 8px; font-size: 13px; }
+.tama-bar .track { height: 10px; border-radius: 6px; background: var(--surface); overflow: hidden; border: 1px solid var(--border); }
+.tama-bar .fill { height: 100%; background: linear-gradient(90deg, #7c3aed, #c084fc); transition: width 0.6s; }
+.tama-bar .fill[data-low="1"] { background: linear-gradient(90deg, #e11d48, #fb7185); }
+.tama-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+.tama-species { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.tama-species button { font-size: 30px; padding: 6px 10px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; }
+.tama-species button.on { border-color: var(--primary); background: rgba(93, 51, 176, 0.3); }
+.tama-name { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; }
+
+/* шахматы */
+.chess-title { font-family: 'Orbitron', sans-serif; font-size: 18px; margin-bottom: 4px; }
+.seg { display: flex; gap: 6px; width: 100%; }
+.seg button { flex: 1; padding: 10px 6px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+.seg button.on { border-color: var(--primary); background: rgba(93, 51, 176, 0.35); }
+.chess-wrap { position: relative; width: 100%; }
+.chess-board { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); width: 100%; aspect-ratio: 1; border-radius: 10px; overflow: hidden; border: 1px solid var(--border-bright); }
+.sq { min-width: 0; min-height: 0; overflow: hidden; position: relative; display: flex; align-items: center; justify-content: center; font-size: min(9.5vw, 40px); cursor: pointer; user-select: none; -webkit-user-select: none; }
+.sq.light { background: #a994d6; }
+.sq.dark { background: #5d3d99; }
+.sq.last { box-shadow: inset 0 0 0 100px rgba(255, 235, 120, 0.28); }
+.sq.sel { box-shadow: inset 0 0 0 3px #ffd23f; }
+.sq.chk { box-shadow: inset 0 0 0 100px rgba(255, 60, 90, 0.55); }
+.sq.tgt::after { content: ''; position: absolute; width: 28%; height: 28%; border-radius: 50%; background: rgba(20, 10, 40, 0.45); }
+.sq.tgt.cap::after { width: 88%; height: 88%; background: none; border: 4px solid rgba(20, 10, 40, 0.5); }
+.pc { line-height: 1; }
+.pc.w { color: #fff; text-shadow: 0 0 2px #1a0b3d, 0 0 2px #1a0b3d, 0 1px 3px #000; }
+.pc.b { color: #1a0b3d; text-shadow: 0 0 2px #e8dcff, 0 0 1px #e8dcff; }
+.chess-status { font-weight: 600; text-align: center; min-height: 22px; }
+.chess-ctl { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.chess-ctl .pbtn { width: auto; flex: none; padding: 8px 12px; }
+.promo { position: absolute; inset: 0; background: rgba(8, 5, 20, 0.78); display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 10px; z-index: 3; }
+.promo button { font-size: 44px; width: 68px; height: 68px; border-radius: 12px; border: 1px solid var(--border-bright); background: var(--surface); cursor: pointer; }
+/* END */

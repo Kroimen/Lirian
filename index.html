@@ -11,6 +11,7 @@
   
   <link rel="stylesheet" href="/base.css">
   <link rel="stylesheet" href="/extra.css">
+  <link rel="stylesheet" href="/social.css">
 </head>
 <body>
 <script>
@@ -60,7 +61,7 @@
       </div>
     </div>
     <div id="err"></div>
-    <div class="ver" id="ver">версия 15 · скрипт не запущен</div>
+    <div class="ver" id="ver">версия 17 · скрипт не запущен</div>
   </div>
 </div>
 
@@ -121,9 +122,69 @@
       </div>
     </div>
   </main>
+
+  <section id="feedView" class="view">
+    <div class="view-head"><div class="view-title">Лента</div><button id="newPost" type="button" class="pbtn primary">＋ Публикация</button></div>
+    <div id="feedNew" class="feed-new hidden">Есть новые публикации. Нажми, чтобы обновить</div>
+    <div id="feedList"></div>
+    <button id="feedMore" type="button" class="pbtn hidden">Показать ещё</button>
+  </section>
+
+  <section id="gamesView" class="view">
+    <div id="gamesHub">
+      <div class="view-head"><div class="view-title">Игры</div></div>
+      <div id="gamesGrid" class="games-grid"></div>
+    </div>
+    <div id="gameStage" class="hidden">
+      <div class="view-head">
+        <button id="gameBack" type="button" class="icon-btn">←</button>
+        <div class="view-title" id="gameTitle"></div>
+        <button id="gameTop" type="button" class="icon-btn" title="Рейтинг друзей">🏆</button>
+      </div>
+      <div id="gameRoot"></div>
+    </div>
+  </section>
 </div>
 
 <div id="lightbox" class="hidden"><img id="lightImg" alt=""></div>
+
+<nav id="tabbar" class="hidden">
+  <button type="button" data-tab="feed"><b>📷</b>Лента<span id="tabFeedDot" class="tab-dot plain hidden"></span></button>
+  <button type="button" data-tab="chats" class="on"><b>💬</b>Чаты<span id="tabChatsBadge" class="tab-dot hidden"></span></button>
+  <button type="button" data-tab="games"><b>🎮</b>Игры</button>
+</nav>
+
+<div id="postModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="prof-name">Новая публикация</div>
+    <img id="postPreview" class="post-preview hidden" alt="">
+    <input type="file" id="postFile" accept="image/*" class="hidden">
+    <button id="postPick" type="button" class="pbtn">Выбрать фото</button>
+    <div class="field" style="width:100%"><textarea id="postText" rows="3" maxlength="500" placeholder="Подпись"></textarea></div>
+    <div id="postErr" class="prof-err"></div>
+    <button id="postSend" type="button" class="pbtn primary">Опубликовать</button>
+    <button id="postCancel" type="button" class="pbtn ghost">Отмена</button>
+  </div>
+</div>
+
+<div id="commentsModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="prof-name">Комментарии</div>
+    <div id="cmList" class="pick-list" style="max-height:45vh"></div>
+    <div class="field" style="width:100%"><input id="cmText" placeholder="Написать комментарий" maxlength="300"></div>
+    <div id="cmErr" class="prof-err"></div>
+    <button id="cmSend" type="button" class="pbtn primary">Отправить</button>
+    <button id="cmClose" type="button" class="pbtn ghost">Закрыть</button>
+  </div>
+</div>
+
+<div id="topModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="prof-name" id="topTitle">Рейтинг</div>
+    <div id="topList" class="pick-list"></div>
+    <button id="topClose" type="button" class="pbtn primary">Закрыть</button>
+  </div>
+</div>
 
 <div id="stickerModal" class="modal hidden">
   <div class="modal-card wall-card">
@@ -246,6 +307,14 @@
 <script src="/emoji.js"></script>
 <script src="/stickers.js"></script>
 <script src="/groups.js"></script>
+<script src="/tabs.js"></script>
+<script src="/feed.js"></script>
+<script src="/games.js"></script>
+<script src="/game-clicker.js"></script>
+<script src="/game-flappy.js"></script>
+<script src="/game-tama.js"></script>
+<script src="/chess-engine.js"></script>
+<script src="/game-chess.js"></script>
 <script src="/profile.js"></script>
 <script src="/app.js"></script>
 </body>
