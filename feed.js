@@ -8,7 +8,7 @@ function postCard(p) {
   const head = el('div', 'post-head');
   head.append(makeAvatar({ id: p.user_id, username: p.username, has_avatar: p.has_avatar, avatar_v: p.avatar_v }, false));
   const who = el('div', 'post-who');
-  who.append(el('b', null, p.username), el('span', 'sub', postTime(p.created_at)));
+  who.append(el('b', null, p.username), el('span', 'sub', (p.handle ? '@' + p.handle + ' · ' : '') + postTime(p.created_at)));
   head.append(who);
   if (p.user_id === me.id) {
     const del = el('button', 'member-x', '🗑');

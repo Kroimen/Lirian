@@ -43,7 +43,10 @@
       <div id="stepCode" class="hidden">
         <div class="auth-hint" id="codeHint"></div>
         <div class="field"><input id="code" inputmode="numeric" maxlength="8" placeholder="Код из письма" autocomplete="one-time-code"></div>
-        <div id="nameField" class="field hidden"><input id="newName" placeholder="Придумай имя (3–20 символов)" autocapitalize="none"></div>
+        <div id="nameField" class="hidden">
+          <div class="field"><input id="newHandle" placeholder="Юзернейм латиницей, например kroimen" maxlength="32" autocapitalize="none"></div>
+          <div class="field"><input id="newName" placeholder="Имя в профиле (любое, необязательно)" maxlength="32"></div>
+        </div>
       </div>
       <div class="auth-btns">
         <button id="getCode" class="primary">Получить код</button>
@@ -53,7 +56,8 @@
       <button id="resend" class="linkbtn hidden" type="button">Отправить код ещё раз</button>
     </div>
     <div id="passForm" class="hidden">
-      <div class="field"><input id="username" placeholder="Имя пользователя" autocomplete="username" autocapitalize="none"></div>
+      <div class="field"><input id="username" placeholder="Юзернейм (латиницей)" autocomplete="username" autocapitalize="none"></div>
+      <div id="regNameWrap" class="field hidden"><input id="regName" placeholder="Имя в профиле (любое, необязательно)" maxlength="32"></div>
       <div class="field"><input id="password" type="password" placeholder="Пароль (от 8 символов)" autocomplete="current-password"></div>
       <div class="auth-btns">
         <button id="login" class="primary">Войти</button>
@@ -61,7 +65,7 @@
       </div>
     </div>
     <div id="err"></div>
-    <div class="ver" id="ver">версия 18 · скрипт не запущен</div>
+    <div class="ver" id="ver">версия 19 · скрипт не запущен</div>
   </div>
 </div>
 
@@ -223,10 +227,22 @@
   </div>
 </div>
 
+<div id="handleModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="prof-name">Выбери юзернейм</div>
+    <div class="auth-hint">Теперь у каждого есть уникальный @юзернейм латиницей, как в Telegram. По нему тебя находят, и с ним ты входишь в аккаунт. Имя профиля остаётся любым.</div>
+    <div class="field" style="width:100%"><input id="hName" placeholder="например kroimen" maxlength="32" autocapitalize="none"></div>
+    <div id="hErr" class="prof-err"></div>
+    <button id="hSave" type="button" class="pbtn primary">Сохранить</button>
+    <button id="hLogout" type="button" class="pbtn ghost">Выйти из аккаунта</button>
+  </div>
+</div>
+
 <div id="editModal" class="modal hidden">
   <div class="modal-card">
     <div class="prof-name">Изменить профиль</div>
-    <div class="field" style="width:100%"><input id="eName" placeholder="Имя (3–20 символов)" maxlength="20" autocapitalize="none"></div>
+    <div class="field" style="width:100%"><input id="eName" placeholder="Имя в профиле (любое, до 32 символов)" maxlength="32"></div>
+    <div class="field" style="width:100%"><input id="eHandle" placeholder="Юзернейм латиницей, например kroimen" maxlength="32" autocapitalize="none"></div>
     <div class="field" style="width:100%"><textarea id="eBio" rows="3" maxlength="100" placeholder="О себе (до 100 символов)"></textarea></div>
     <div id="eErr" class="prof-err"></div>
     <button id="saveEdit" type="button" class="pbtn primary">Сохранить</button>
@@ -239,7 +255,7 @@
     <div class="prof-name">Удалить аккаунт</div>
     <div class="warn">Это навсегда: профиль, аватарка, обои и все твои сообщения и фото будут удалены, а личные чаты пропадут и у собеседников.</div>
     <div class="auth-hint" id="dHint"></div>
-    <div class="field" style="width:100%"><input id="dName" placeholder="Твоё имя" autocapitalize="none"></div>
+    <div class="field" style="width:100%"><input id="dName" placeholder="Твой юзернейм" autocapitalize="none"></div>
     <div id="dPassWrap" class="field hidden" style="width:100%"><input id="dPass" type="password" placeholder="Пароль" autocomplete="current-password"></div>
     <div id="dErr" class="prof-err"></div>
     <button id="confirmDel" type="button" class="pbtn danger">Удалить навсегда</button>
@@ -251,6 +267,7 @@
   <div class="modal-card">
     <div id="cAvatar" class="prof-avatar"></div>
     <div class="prof-name" id="cName"></div>
+    <div class="sub" id="cHandle"></div>
     <div class="auth-hint" id="cStatus"></div>
     <div class="prof-bio" id="cBio"></div>
     <button id="closeContact" type="button" class="pbtn ghost">Закрыть</button>
@@ -283,6 +300,7 @@
   <div class="modal-card">
     <div id="profAvatar" class="prof-avatar"></div>
     <div class="prof-name" id="profName"></div>
+    <div class="sub" id="profHandle"></div>
     <div class="prof-bio" id="profBio"></div>
     <input type="file" id="file" accept="image/*" class="hidden">
     <div class="prof-btns">

@@ -1,6 +1,7 @@
 // Вход по паролю (по умолчанию) или по коду из письма (AUTH_MODE=email), выход на всех устройствах
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
+const { normHandle, cleanName, legacyClash, HANDLE_HELP } = require('./names');
 
 module.exports = function ({ app, io, q, auth, wrap, sign, SECRET }) {
   // Режим входа задаётся переменной AUTH_MODE в Render: пусто = пароль, email = код из письма
@@ -21,40 +22,48 @@ module.exports = function ({ app, io, q, auth, wrap, sign, SECRET }) {
     if (!passMode()) return res.status(404).json({ error: 'Регистрация по паролю выключена' });
     if (blocked('reg|' + req.ip)) return res.status(429).json({ error: 'Слишком много попыток. Подожди 15 минут' });
     failed('reg|' + req.ip);
-    const { username, password } = req.body || {};
-    if (!/^[\p{L}\d_.-]{3,20}$/u.test(username || '') || String(password || '').length < 8) {
-      return res.status(400).json({ error: 'Имя: 3–20 символов (буквы, цифры, _ . -), пароль: от 8 символов' });
-    }
+    const b = req.body || {};
+    const handle = normHandle(b.handle != null ? b.handle : b.username);
+    if (!handle) return res.status(400).json({ error: HANDLE_HELP });
+    if (String(b.password || '').length < 8) return res.status(400).json({ error: 'Пароль: от 8 символов' });
+    if (await legacyClash(q, handle)) return res.status(409).json({ error: 'Этот юзернейм уже занят' });
     try {
-      const hash = await bcrypt.hash(String(password), 10);
-      const r = await q('INSERT INTO users (username, password_hash) VALUES ($1, $2) RETURNING id, username, token_v', [username, hash]);
+      const hash = await bcrypt.hash(String(b.password), 10);
+      const r = await q(
+        'INSERT INTO users (username, handle, password_hash) VALUES ($1, $2, $3) RETURNING id, username, handle, token_v',
+        [cleanName(b.name, handle), handle, hash]
+      );
       const u = r.rows[0];
       io.emit('users-changed');
-      res.json({ token: sign(u), user: { id: u.id, username: u.username, has_avatar: false, avatar_v: 0 } });
+      res.json({ token: sign(u), user: { id: u.id, username: u.username, handle: u.handle, has_avatar: false, avatar_v: 0 } });
     } catch (e) {
-      if (e.code === '23505') return res.status(409).json({ error: 'Это имя уже занято' });
+      if (e.code === '23505') return res.status(409).json({ error: 'Этот юзернейм уже занят' });
       throw e;
     }
   }));
 
   app.post('/api/auth/login', wrap(async (req, res) => {
     if (!passMode()) return res.status(404).json({ error: 'Вход по паролю выключен' });
-    const { username, password } = req.body || {};
-    const key = req.ip + '|' + String(username || '').toLowerCase();
+    const b = req.body || {};
+    // входят по юзернейму; у старых аккаунтов, пока юзернейма нет, работает прежнее имя
+    const ident = String(b.handle != null ? b.handle : b.username || '').trim().replace(/^@/, '');
+    const key = req.ip + '|' + ident.toLowerCase();
+    const password = b.password;
     if (blocked(key)) return res.status(429).json({ error: 'Слишком много попыток. Подожди 15 минут' });
     const r = await q(
-      'SELECT id, username, password_hash, token_v, avatar_v, (avatar IS NOT NULL) AS has_avatar FROM users WHERE username = $1',
-      [String(username || '')]
+      `SELECT id, username, handle, password_hash, token_v, avatar_v, (avatar IS NOT NULL) AS has_avatar FROM users
+       WHERE handle = $1 OR (handle IS NULL AND username = $2) ORDER BY (handle IS NOT NULL) DESC LIMIT 1`,
+      [ident.toLowerCase(), ident]
     );
     const row = r.rows[0];
     if (!row || !row.password_hash || !(await bcrypt.compare(String(password || ''), row.password_hash))) {
       failed(key);
-      return res.status(401).json({ error: 'Неверное имя или пароль' });
+      return res.status(401).json({ error: 'Неверный юзернейм или пароль' });
     }
     attempts.delete(key);
     res.json({
       token: sign(row),
-      user: { id: row.id, username: row.username, has_avatar: row.has_avatar, avatar_v: row.avatar_v },
+      user: { id: row.id, username: row.username, handle: row.handle, has_avatar: row.has_avatar, avatar_v: row.avatar_v },
     });
   }));
 
@@ -156,7 +165,7 @@ app.post('/api/auth/verify', wrap(async (req, res) => {
   const body = req.body || {};
   const email = normEmail(body.email);
   const code = String(body.code || '').replace(/\D/g, '');
-  const username = String(body.username || '').trim();
+  const handle = normHandle(body.handle);
   if (!email || code.length !== 6) return res.status(400).json({ error: 'Введи почту и 6 цифр из письма' });
   const c = (await q('SELECT code_hash, expires_at, attempts FROM login_codes WHERE email = $1', [email])).rows[0];
   if (!c || new Date(c.expires_at) < new Date()) return res.status(400).json({ error: 'Код устарел. Запроси новый' });
@@ -169,25 +178,24 @@ app.post('/api/auth/verify', wrap(async (req, res) => {
     return res.status(400).json({ error: 'Неверный код' });
   }
   let u = (await q(
-    'SELECT id, username, token_v, avatar_v, (avatar IS NOT NULL) AS has_avatar FROM users WHERE email = $1', [email]
+    'SELECT id, username, handle, token_v, avatar_v, (avatar IS NOT NULL) AS has_avatar FROM users WHERE email = $1', [email]
   )).rows[0];
-  if (!u) {   // первый вход: создаём аккаунт, нужно имя
-    if (!/^[\p{L}\d_.-]{3,20}$/u.test(username)) {
-      return res.status(400).json({ needUsername: true, error: 'Придумай имя: 3–20 символов (буквы, цифры, _ . -)' });
-    }
+  if (!u) {   // первый вход: создаём аккаунт, нужен юзернейм (имя профиля по желанию)
+    if (!handle) return res.status(400).json({ needUsername: true, error: 'Придумай юзернейм. ' + HANDLE_HELP });
+    if (await legacyClash(q, handle)) return res.status(409).json({ needUsername: true, error: 'Этот юзернейм уже занят, придумай другой' });
     try {
       u = (await q(
-        'INSERT INTO users (username, email) VALUES ($1, $2) RETURNING id, username, token_v, avatar_v, false AS has_avatar',
-        [username, email]
+        'INSERT INTO users (username, handle, email) VALUES ($1, $2, $3) RETURNING id, username, handle, token_v, avatar_v, false AS has_avatar',
+        [cleanName(body.name, handle), handle, email]
       )).rows[0];
       io.emit('users-changed');
     } catch (e) {
-      if (e.code === '23505') return res.status(409).json({ needUsername: true, error: 'Это имя уже занято, придумай другое' });
+      if (e.code === '23505') return res.status(409).json({ needUsername: true, error: 'Этот юзернейм уже занят, придумай другой' });
       throw e;
     }
   }
   await q('DELETE FROM login_codes WHERE email = $1', [email]);
-  res.json({ token: sign(u), user: { id: u.id, username: u.username, has_avatar: u.has_avatar, avatar_v: u.avatar_v } });
+  res.json({ token: sign(u), user: { id: u.id, username: u.username, handle: u.handle, has_avatar: u.has_avatar, avatar_v: u.avatar_v } });
 }));
 
 // Выйти на всех устройствах (текущее остаётся: возвращаем ему новый токен)

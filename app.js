@@ -62,6 +62,7 @@ function renderMe() {
   $('menu').replaceChildren(makeAvatar(me, false));
   $('profAvatar').replaceChildren(makeAvatar(me, false));
   $('profName').textContent = me.username;
+  $('profHandle').textContent = me.handle ? '@' + me.handle : '';
   $('profBio').textContent = me.bio || '';
   $('removePhoto').classList.toggle('hidden', !me.has_avatar);
 }
@@ -146,7 +147,7 @@ async function start() {
     if (peer && peer.id === id) { peer = u; updateHeader(); }
     renderUsers();
   });
-  try { me = await api('me'); store.set('me', JSON.stringify(me)); renderMe(); applyWallpaper(); } catch { /* при 401 api() сам разлогинит */ }
+  try { me = await api('me'); store.set('me', JSON.stringify(me)); renderMe(); applyWallpaper(); checkHandle(); } catch { /* при 401 api() сам разлогинит */ }
   try { await loadUsers(); } catch { logout(); }
 }
 
@@ -168,7 +169,7 @@ const noteAvatar = () => el('div', 'avatar fav', '★');
 function makeAvatar(u, withStatus) {
   const a = el('div', 'avatar');
   if (u.has_avatar) a.style.background = 'center / cover url(/api/avatar/' + u.id + '?v=' + (u.avatar_v || 0) + ')';
-  else { a.style.background = gradient(u.id); a.textContent = u.username[0].toUpperCase(); }
+  else { a.style.background = gradient(u.id); a.textContent = (Array.from(u.username || '?')[0] || '?').toUpperCase(); }
   if (withStatus && online.has(u.id)) a.append(el('span', 'status'));
   return a;
 }
@@ -177,7 +178,7 @@ function renderUsers() {
   const q = $('search').value.trim().toLowerCase();
   const box = $('chatList');
   box.innerHTML = '';
-  const list = users.filter((u) => displayName(u).toLowerCase().includes(q))
+  const list = users.filter((u) => (displayName(u) + ' ' + (u.handle || '')).toLowerCase().includes(q.replace(/^@/, '')))
     .sort((a, b) => isSelf(b) - isSelf(a));   // «Избранное» всегда сверху
   if (!list.length) box.append(el('div', 'list-empty', 'Никого не найдено'));
   list.forEach((u) => {
@@ -362,6 +363,6 @@ initPicker();
 initTabs();
 initFeed();
 initGames();
-$('ver').textContent = 'версия 18 · готово';
+$('ver').textContent = 'версия 19 · готово';
 if (token && me) start();
 // END

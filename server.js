@@ -45,6 +45,10 @@ async function init() {
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS wallpaper_img BYTEA');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS wallpaper_v INTEGER NOT NULL DEFAULT 0');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS token_v INTEGER NOT NULL DEFAULT 0');
+  // Юзернейм (handle): уникальный, латиница в нижнем регистре. Имя профиля (username) больше не обязано быть уникальным
+  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS handle TEXT');
+  await q('ALTER TABLE users DROP CONSTRAINT IF EXISTS users_username_key');
+  await q('CREATE UNIQUE INDEX IF NOT EXISTS users_handle_key ON users (handle)');
   await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS email TEXT');
   await q('ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL');
   await q('CREATE UNIQUE INDEX IF NOT EXISTS users_email_key ON users (email)');
@@ -194,7 +198,7 @@ require('./routes-chess')({ app, io, q, auth, wrap });
 // Список собеседников с последним сообщением для превью
 app.get('/api/users', auth, wrap(async (req, res) => {
   const r = await q(
-    `SELECT u.id, u.username, u.bio, u.avatar_v, (u.avatar IS NOT NULL) AS has_avatar, lm.text AS last_text, lm.from_id AS last_from, lm.created_at AS last_at, lm.has_image AS last_image, lm.sticker_id AS last_sticker
+    `SELECT u.id, u.username, u.handle, u.bio, u.avatar_v, (u.avatar IS NOT NULL) AS has_avatar, lm.text AS last_text, lm.from_id AS last_from, lm.created_at AS last_at, lm.has_image AS last_image, lm.sticker_id AS last_sticker
      FROM users u
      LEFT JOIN LATERAL (
        SELECT m.text, m.from_id, m.created_at, (m.image IS NOT NULL) AS has_image, m.sticker_id FROM messages m

@@ -17,7 +17,7 @@ function openPicker(mode, candidates) {
     const cb = document.createElement('input');
     cb.type = 'checkbox';
     cb.value = u.id;
-    row.append(cb, makeAvatar(u, false), el('span', 'n', u.username));
+    row.append(cb, makeAvatar(u, false), el('span', 'n', u.username + (u.handle ? ' @' + u.handle : '')));
     box.append(row);
   });
   $('pickModal').classList.remove('hidden');
@@ -60,7 +60,7 @@ async function openGroupInfo() {
   groupInfo.members.forEach((u) => {
     const row = el('div', 'pick-row');
     const tag = (u.id === groupInfo.owner_id ? ' · владелец' : '') + (u.id === me.id ? ' (ты)' : '');
-    row.append(makeAvatar(u, false), el('span', 'n', u.username + tag));
+    row.append(makeAvatar(u, false), el('span', 'n', u.username + (u.handle ? ' @' + u.handle : '') + tag));
     if (mine && u.id !== me.id) {
       const x = el('button', 'member-x', '✕');
       x.title = 'Убрать из группы';

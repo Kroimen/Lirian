@@ -28,7 +28,7 @@ module.exports = function ({ app, io, q, auth, wrap }) {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || !(await isMember(id, req.user.id))) return res.status(404).json({ error: 'Группа не найдена' });
     const m = await q(
-      `SELECT u.id, u.username, u.avatar_v, (u.avatar IS NOT NULL) AS has_avatar
+      `SELECT u.id, u.username, u.handle, u.avatar_v, (u.avatar IS NOT NULL) AS has_avatar
        FROM group_members gm JOIN users u ON u.id = gm.user_id
        WHERE gm.group_id = $1 ORDER BY gm.joined_at, u.username`,
       [id]

@@ -22,18 +22,27 @@ function initAuth() {
   /* ---- по паролю ---- */
   async function passAuth(kind) {
     const name = $('username').value.trim(), pass = $('password').value;
-    if (!name || !pass) { show('Введи имя и пароль'); return; }
+    if (!name || !pass) { show('Введи юзернейм и пароль'); return; }
     $('login').disabled = true; $('register').disabled = true;
     const slow = setTimeout(() => show('Сервер просыпается, это может занять до минуты…', true), 3000);
     show('Отправляю запрос…', true);
-    const { ok, data } = await post(kind, { username: name, password: pass });
+    const { ok, data } = await post(kind, { handle: name, name: $('regName').value.trim(), password: pass });
     clearTimeout(slow);
     $('login').disabled = false; $('register').disabled = false;
     if (!ok) { show(data.error || 'Ошибка сервера'); return; }
     done(data);
   }
-  $('login').onclick = () => passAuth('login');
-  $('register').onclick = () => passAuth('register');
+  $('login').onclick = () => { $('regNameWrap').classList.add('hidden'); $('register').textContent = 'Создать аккаунт'; passAuth('login'); };
+  // «Создать аккаунт»: первое нажатие открывает поле для имени профиля, второе регистрирует
+  $('register').onclick = () => {
+    if ($('regNameWrap').classList.contains('hidden')) {
+      $('regNameWrap').classList.remove('hidden');
+      $('register').textContent = 'Зарегистрироваться';
+      show('Юзернейм: латиница, 5–32 символа. Имя в профиле может быть любым', true);
+      return;
+    }
+    passAuth('register');
+  };
   $('password').addEventListener('keydown', (e) => { if (e.key === 'Enter') passAuth('login'); });
 
   /* ---- по почте ---- */
@@ -64,9 +73,9 @@ function initAuth() {
     if (code.length !== 6) { show('Введи 6 цифр из письма'); return; }
     $('verify').disabled = true;
     show('Проверяю…', true);
-    const { ok, data } = await post('verify', { email, code, username: $('newName').value.trim() });
+    const { ok, data } = await post('verify', { email, code, handle: $('newHandle').value.trim(), name: $('newName').value.trim() });
     $('verify').disabled = false;
-    if (data.needUsername) { $('nameField').classList.remove('hidden'); $('newName').focus(); show(data.error || ''); return; }
+    if (data.needUsername) { $('nameField').classList.remove('hidden'); $('newHandle').focus(); show(data.error || ''); return; }
     if (!ok) { show(data.error || 'Ошибка сервера'); return; }
     done(data);
   }

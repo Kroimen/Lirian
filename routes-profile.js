@@ -1,5 +1,6 @@
 // Профиль: изменить имя и «о себе», удалить аккаунт
 const bcrypt = require('bcryptjs');
+const { normHandle, cleanName, legacyClash, HANDLE_HELP } = require('./names');
 
 module.exports = function ({ app, io, q, pool, auth, wrap }) {
   // Ограничение попыток подтверждения паролем при удалении: 5 неверных за 15 минут
@@ -7,19 +8,40 @@ module.exports = function ({ app, io, q, pool, auth, wrap }) {
 
   app.put('/api/me', auth, wrap(async (req, res) => {
     const b = req.body || {};
-    const username = String(b.username || '').trim();
+    const username = cleanName(b.username, '');   // имя профиля: любые языки и символы, не обязано быть уникальным
     const bio = String(b.bio || '').trim().slice(0, 100);
-    if (!/^[\p{L}\d_.-]{3,20}$/u.test(username)) {
-      return res.status(400).json({ error: 'Имя: 3–20 символов (буквы, цифры, _ . -)' });
-    }
+    if (!username) return res.status(400).json({ error: 'Имя: от 1 до 32 символов' });
     try {
       await q('UPDATE users SET username = $1, bio = $2 WHERE id = $3', [username, bio, req.user.id]);
     } catch (e) {
-      if (e.code === '23505') return res.status(409).json({ error: 'Это имя уже занято' });
+      if (e.code === '23505') return res.status(409).json({ error: 'Такое имя уже занято. Попробуй другое' });
       throw e;
     }
     io.emit('users-changed');
     res.json({ username, bio });
+  }));
+
+  // Юзернейм: уникальный, латиница; менять можно не чаще 3 раз в час
+  const changes = new Map();
+  app.put('/api/me/handle', auth, wrap(async (req, res) => {
+    const id = req.user.id, handle = normHandle((req.body || {}).handle);
+    if (!handle) return res.status(400).json({ error: HANDLE_HELP });
+    const cur = (await q('SELECT handle FROM users WHERE id = $1', [id])).rows[0];
+    if (cur.handle !== handle) {
+      const now = Date.now(), list = (changes.get(id) || []).filter((t) => now - t < 3600e3);
+      if (list.length >= 3) return res.status(429).json({ error: 'Менять юзернейм можно не чаще 3 раз в час' });
+      if (await legacyClash(q, handle, id)) return res.status(409).json({ error: 'Этот юзернейм уже занят' });
+      try {
+        await q('UPDATE users SET handle = $1 WHERE id = $2', [handle, id]);
+      } catch (e) {
+        if (e.code === '23505') return res.status(409).json({ error: 'Этот юзернейм уже занят' });
+        throw e;
+      }
+      list.push(now);
+      changes.set(id, list);
+      io.emit('users-changed');
+    }
+    res.json({ handle });
   }));
 
   // Удаление аккаунта: стираются профиль, аватарка, обои, все сообщения и фото пользователя
@@ -28,8 +50,8 @@ module.exports = function ({ app, io, q, pool, auth, wrap }) {
     const b = req.body || {};
     const t = tries.get(id);
     if (t && Date.now() - t.t < 15 * 60 * 1000 && t.n >= 5) return res.status(429).json({ error: 'Слишком много попыток. Подожди 15 минут' });
-    const u = (await q('SELECT username, password_hash FROM users WHERE id = $1', [id])).rows[0];
-    if (String(b.confirm || '') !== u.username) return res.status(400).json({ error: 'Имя введено неверно' });
+    const u = (await q('SELECT username, handle, password_hash FROM users WHERE id = $1', [id])).rows[0];
+    if (String(b.confirm || '') !== (u.handle || u.username)) return res.status(400).json({ error: 'Юзернейм введён неверно' });
     if (u.password_hash && !(await bcrypt.compare(String(b.password || ''), u.password_hash))) {
       tries.set(id, { n: (t && Date.now() - t.t < 15 * 60 * 1000 ? t.n : 0) + 1, t: t ? t.t : Date.now() });
       return res.status(400).json({ error: 'Пароль неверный' });

@@ -78,7 +78,7 @@ const ChessOnline = (() => {
     friends.forEach((u) => {
       const label = el('label', 'pick-row'), rb = document.createElement('input');
       rb.type = 'radio'; rb.name = 'opp'; rb.value = u.id;
-      label.append(rb, makeAvatar(u, false), el('span', 'n', u.username));
+      label.append(rb, makeAvatar(u, false), el('span', 'n', u.username + (u.handle ? ' @' + u.handle : '')));
       list.append(label);
     });
     let color = 'r';

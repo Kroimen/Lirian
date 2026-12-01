@@ -7,7 +7,7 @@ module.exports = function ({ app, io, q, auth, wrap }) {
   app.get('/api/posts', auth, wrap(async (req, res) => {
     const before = Number(req.query.before) || 2147483647;
     const r = await q(
-      `SELECT p.id, p.user_id, u.username, u.avatar_v, (u.avatar IS NOT NULL) AS has_avatar,
+      `SELECT p.id, p.user_id, u.username, u.handle, u.avatar_v, (u.avatar IS NOT NULL) AS has_avatar,
               p.caption, (p.image IS NOT NULL) AS has_image, p.created_at,
               (SELECT count(*)::int FROM post_likes WHERE post_id = p.id) AS likes,
               EXISTS (SELECT 1 FROM post_likes WHERE post_id = p.id AND user_id = $1) AS liked,
