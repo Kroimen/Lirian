@@ -30,7 +30,7 @@ module.exports = function ({ app, io, q, auth, wrap }) {
     const me = req.user.id, b = req.body || {};
     const opp = idOf(b.opponent);
     if (!opp || opp === me) return res.status(400).json({ error: 'Выбери друга' });
-    if (!(await q('SELECT 1 FROM users WHERE id = $1', [opp])).rowCount) return res.status(404).json({ error: 'Пользователь не найден' });
+    if (!(await q('SELECT 1 FROM users WHERE id = $1 AND NOT banned', [opp])).rowCount) return res.status(404).json({ error: 'Пользователь не найден' });
     const n = (await q("SELECT count(*)::int AS n FROM chess_games WHERE (white_id = $1 OR black_id = $1) AND status IN ('invite', 'active')", [me])).rows[0].n;
     if (n >= 10) return res.status(400).json({ error: 'Одновременно можно вести не больше 10 партий' });
     const dup = await q(

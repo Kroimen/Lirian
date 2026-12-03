@@ -33,7 +33,7 @@ module.exports = function ({ app, q, auth, wrap, chat }) {
               (SELECT id FROM stickers WHERE pack_id = p.id ORDER BY pos, id LIMIT 1) AS cover,
               EXISTS (SELECT 1 FROM user_packs WHERE user_id = $1 AND pack_id = p.id) AS installed
        FROM sticker_packs p JOIN users u ON u.id = p.owner_id
-       WHERE EXISTS (SELECT 1 FROM stickers WHERE pack_id = p.id)
+       WHERE EXISTS (SELECT 1 FROM stickers WHERE pack_id = p.id) AND NOT u.banned
        ORDER BY p.id DESC LIMIT 100`,
       [req.user.id]
     );

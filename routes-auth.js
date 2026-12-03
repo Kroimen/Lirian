@@ -51,7 +51,7 @@ module.exports = function ({ app, io, q, auth, wrap, sign, SECRET }) {
     const password = b.password;
     if (blocked(key)) return res.status(429).json({ error: 'Слишком много попыток. Подожди 15 минут' });
     const r = await q(
-      `SELECT id, username, handle, password_hash, token_v, avatar_v, (avatar IS NOT NULL) AS has_avatar FROM users
+      `SELECT id, username, handle, password_hash, token_v, banned, ban_reason, avatar_v, (avatar IS NOT NULL) AS has_avatar FROM users
        WHERE handle = $1 OR (handle IS NULL AND username = $2) ORDER BY (handle IS NOT NULL) DESC LIMIT 1`,
       [ident.toLowerCase(), ident]
     );
@@ -61,6 +61,7 @@ module.exports = function ({ app, io, q, auth, wrap, sign, SECRET }) {
       return res.status(401).json({ error: 'Неверный юзернейм или пароль' });
     }
     attempts.delete(key);
+    if (row.banned) return res.status(403).json({ error: 'Аккаунт заблокирован', banned: true, reason: row.ban_reason });
     res.json({
       token: sign(row),
       user: { id: row.id, username: row.username, handle: row.handle, has_avatar: row.has_avatar, avatar_v: row.avatar_v },
@@ -178,7 +179,7 @@ app.post('/api/auth/verify', wrap(async (req, res) => {
     return res.status(400).json({ error: 'Неверный код' });
   }
   let u = (await q(
-    'SELECT id, username, handle, token_v, avatar_v, (avatar IS NOT NULL) AS has_avatar FROM users WHERE email = $1', [email]
+    'SELECT id, username, handle, token_v, banned, ban_reason, avatar_v, (avatar IS NOT NULL) AS has_avatar FROM users WHERE email = $1', [email]
   )).rows[0];
   if (!u) {   // первый вход: создаём аккаунт, нужен юзернейм (имя профиля по желанию)
     if (!handle) return res.status(400).json({ needUsername: true, error: 'Придумай юзернейм. ' + HANDLE_HELP });
@@ -195,6 +196,7 @@ app.post('/api/auth/verify', wrap(async (req, res) => {
     }
   }
   await q('DELETE FROM login_codes WHERE email = $1', [email]);
+  if (u.banned) return res.status(403).json({ error: 'Аккаунт заблокирован', banned: true, reason: u.ban_reason });
   res.json({ token: sign(u), user: { id: u.id, username: u.username, handle: u.handle, has_avatar: u.has_avatar, avatar_v: u.avatar_v } });
 }));
 

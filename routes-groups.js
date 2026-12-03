@@ -30,7 +30,7 @@ module.exports = function ({ app, io, q, auth, wrap }) {
     const m = await q(
       `SELECT u.id, u.username, u.handle, u.avatar_v, (u.avatar IS NOT NULL) AS has_avatar
        FROM group_members gm JOIN users u ON u.id = gm.user_id
-       WHERE gm.group_id = $1 ORDER BY gm.joined_at, u.username`,
+       WHERE gm.group_id = $1 AND NOT u.banned ORDER BY gm.joined_at, u.username`,
       [id]
     );
     res.json({ owner_id: await ownerOf(id), members: m.rows });

@@ -25,92 +25,7 @@ try {
 const pool = new Pool({ connectionString, ssl: { rejectUnauthorized: false }, max: 5 });
 const q = (text, params) => pool.query(text, params);
 
-async function init() {
-  await q(`CREATE TABLE IF NOT EXISTS users (
-    id SERIAL PRIMARY KEY,
-    username TEXT UNIQUE NOT NULL,
-    password_hash TEXT NOT NULL
-  )`);
-  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar BYTEA');
-  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_v INTEGER NOT NULL DEFAULT 0');
-  await q(`CREATE TABLE IF NOT EXISTS messages (
-    id SERIAL PRIMARY KEY,
-    from_id INTEGER NOT NULL,
-    to_id INTEGER NOT NULL,
-    text TEXT NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-  )`);
-  await q('ALTER TABLE messages ADD COLUMN IF NOT EXISTS image BYTEA');
-  await q("ALTER TABLE users ADD COLUMN IF NOT EXISTS wallpaper TEXT NOT NULL DEFAULT ''");
-  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS wallpaper_img BYTEA');
-  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS wallpaper_v INTEGER NOT NULL DEFAULT 0');
-  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS token_v INTEGER NOT NULL DEFAULT 0');
-  // Юзернейм (handle): уникальный, латиница в нижнем регистре. Имя профиля (username) больше не обязано быть уникальным
-  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS handle TEXT');
-  await q('ALTER TABLE users DROP CONSTRAINT IF EXISTS users_username_key');
-  await q('CREATE UNIQUE INDEX IF NOT EXISTS users_handle_key ON users (handle)');
-  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS email TEXT');
-  await q('ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL');
-  await q('CREATE UNIQUE INDEX IF NOT EXISTS users_email_key ON users (email)');
-  await q(`CREATE TABLE IF NOT EXISTS login_codes (
-    email TEXT PRIMARY KEY,
-    code_hash TEXT NOT NULL,
-    expires_at TIMESTAMPTZ NOT NULL,
-    attempts INTEGER NOT NULL DEFAULT 0
-  )`);
-  await q('CREATE INDEX IF NOT EXISTS idx_pair ON messages (from_id, to_id, id)');
-  await q('ALTER TABLE messages ADD COLUMN IF NOT EXISTS group_id INTEGER');
-  await q('ALTER TABLE messages ADD COLUMN IF NOT EXISTS sticker_id INTEGER');
-  await q('ALTER TABLE messages ADD COLUMN IF NOT EXISTS image_type TEXT');
-  await q(`CREATE TABLE IF NOT EXISTS sticker_packs (
-    id SERIAL PRIMARY KEY, owner_id INTEGER NOT NULL, name TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-  )`);
-  await q(`CREATE TABLE IF NOT EXISTS stickers (
-    id SERIAL PRIMARY KEY, pack_id INTEGER NOT NULL, image BYTEA NOT NULL, mime TEXT NOT NULL, pos INTEGER NOT NULL DEFAULT 0
-  )`);
-  await q('CREATE INDEX IF NOT EXISTS idx_stickers_pack ON stickers (pack_id, id)');
-  await q(`CREATE TABLE IF NOT EXISTS user_packs (
-    user_id INTEGER NOT NULL, pack_id INTEGER NOT NULL, added_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (user_id, pack_id)
-  )`);
-  await q(`CREATE TABLE IF NOT EXISTS user_gifs (
-    id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL, gif BYTEA NOT NULL, thumb BYTEA, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-  )`);
-  await q('CREATE INDEX IF NOT EXISTS idx_gifs_user ON user_gifs (user_id, id)');
-  await q(`CREATE TABLE IF NOT EXISTS posts (
-    id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL, caption TEXT NOT NULL DEFAULT '', image BYTEA, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-  )`);
-  await q('CREATE TABLE IF NOT EXISTS post_likes (post_id INTEGER NOT NULL, user_id INTEGER NOT NULL, PRIMARY KEY (post_id, user_id))');
-  await q(`CREATE TABLE IF NOT EXISTS post_comments (
-    id SERIAL PRIMARY KEY, post_id INTEGER NOT NULL, user_id INTEGER NOT NULL, text TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-  )`);
-  await q('CREATE INDEX IF NOT EXISTS idx_comments_post ON post_comments (post_id, id)');
-  await q(`CREATE TABLE IF NOT EXISTS chess_games (
-    id SERIAL PRIMARY KEY, white_id INTEGER NOT NULL, black_id INTEGER NOT NULL, inviter_id INTEGER NOT NULL,
-    fen TEXT NOT NULL, moves TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'invite',
-    result TEXT NOT NULL DEFAULT '', reason TEXT NOT NULL DEFAULT '',
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-  )`);
-  await q('CREATE INDEX IF NOT EXISTS idx_chess_white ON chess_games (white_id)');
-  await q('CREATE INDEX IF NOT EXISTS idx_chess_black ON chess_games (black_id)');
-  await q(`CREATE TABLE IF NOT EXISTS game_saves (
-    user_id INTEGER NOT NULL, game TEXT NOT NULL, data TEXT NOT NULL DEFAULT '', score BIGINT NOT NULL DEFAULT 0,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (user_id, game)
-  )`);
-  await q("ALTER TABLE users ADD COLUMN IF NOT EXISTS bio TEXT NOT NULL DEFAULT ''");
-  await q(`CREATE TABLE IF NOT EXISTS chat_groups (
-    id SERIAL PRIMARY KEY,
-    name TEXT NOT NULL,
-    owner_id INTEGER NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-  )`);
-  await q(`CREATE TABLE IF NOT EXISTS group_members (
-    group_id INTEGER NOT NULL,
-    user_id INTEGER NOT NULL,
-    joined_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    PRIMARY KEY (group_id, user_id)
-  )`);
-  await q('CREATE INDEX IF NOT EXISTS idx_group_msgs ON messages (group_id, id)');
-}
+const initDb = require('./dbinit');
 
 const app = express();
 app.set('trust proxy', 1);   // Render стоит за прокси, нужно для определения IP
@@ -122,7 +37,7 @@ const io = new Server(server);
 app.get('/', (req, res) => res.sendFile(__dirname + '/index.html'));
 // Файлы страницы лежат в корне репозитория, поэтому отдаём только перечисленные
 const CLIENT_FILES = ['base.css', 'extra.css', 'social.css', 'photos.js', 'wallpapers.js', 'security.js', 'auth.js', 'groups.js',
-  'tabs.js', 'feed.js', 'games.js', 'game-clicker.js', 'game-flappy.js', 'game-tama.js', 'chess-engine.js', 'chess-online.js', 'game-chess.js',
+  'tabs.js', 'feed.js', 'games.js', 'game-clicker.js', 'game-flappy.js', 'game-tama.js', 'chess-engine.js', 'chess-online.js', 'game-chess.js', 'moderation.js',
   'profile.js', 'emoji.js', 'stickers.js', 'app.js'];
 for (const f of ['logo.jpg', 'privacy.html', ...CLIENT_FILES]) {
   app.get('/' + f, (req, res) => res.sendFile(__dirname + '/' + f));
@@ -178,8 +93,9 @@ const auth = wrap(async (req, res, next) => {
   } catch {
     return res.status(401).json({ error: 'Требуется вход' });
   }
-  const r = await q('SELECT id, username, token_v FROM users WHERE id = $1', [payload.id]);
+  const r = await q('SELECT id, username, token_v, banned, ban_reason, is_admin FROM users WHERE id = $1', [payload.id]);
   if (!r.rows[0] || r.rows[0].token_v !== (payload.tv || 0)) return res.status(401).json({ error: 'Требуется вход' });
+  if (r.rows[0].banned) return res.status(403).json({ error: 'Аккаунт заблокирован', banned: true, reason: r.rows[0].ban_reason });
   req.user = r.rows[0];
   next();
 });
@@ -194,6 +110,7 @@ require('./routes-stickers')({ app, q, auth, wrap, chat });
 require('./routes-feed')({ app, io, q, auth, wrap });
 require('./routes-games')({ app, q, auth, wrap });
 require('./routes-chess')({ app, io, q, auth, wrap });
+require('./routes-moderation')({ app, io, q, auth, wrap });
 
 // Список собеседников с последним сообщением для превью
 app.get('/api/users', auth, wrap(async (req, res) => {
@@ -205,6 +122,7 @@ app.get('/api/users', auth, wrap(async (req, res) => {
        WHERE (m.from_id = u.id AND m.to_id = $1) OR (m.from_id = $1 AND m.to_id = u.id)
        ORDER BY m.id DESC LIMIT 1
      ) lm ON true
+     WHERE NOT u.banned
      ORDER BY lm.created_at DESC NULLS LAST, u.username`,
     [req.user.id]
   );
@@ -261,8 +179,8 @@ app.get('/api/messages/:peerId', auth, wrap(async (req, res) => {
 io.use(async (socket, next) => {
   try {
     const p = jwt.verify(socket.handshake.auth.token, SECRET);
-    const r = await q('SELECT id, username, token_v FROM users WHERE id = $1', [p.id]);
-    if (!r.rows[0] || r.rows[0].token_v !== (p.tv || 0)) throw new Error('no user');
+    const r = await q('SELECT id, username, token_v, banned FROM users WHERE id = $1', [p.id]);
+    if (!r.rows[0] || r.rows[0].banned || r.rows[0].token_v !== (p.tv || 0)) throw new Error('no user');
     socket.user = r.rows[0];
     next();
   } catch {
@@ -304,6 +222,6 @@ io.on('connection', (socket) => {
 });
 
 const PORT = process.env.PORT || 3000;
-init()
+initDb(q)
   .then(() => server.listen(PORT, () => console.log('Lirian: http://localhost:' + PORT)))
   .catch((e) => { console.error('Не удалось подключиться к базе:', e.message); process.exit(1); });

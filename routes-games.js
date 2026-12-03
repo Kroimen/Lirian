@@ -29,7 +29,7 @@ module.exports = function ({ app, q, auth, wrap }) {
     if (!known(req.params.game)) return res.status(404).json({ error: 'Такой игры нет' });
     const r = await q(
       `SELECT u.username, g.score::text AS score FROM game_saves g JOIN users u ON u.id = g.user_id
-       WHERE g.game = $1 AND g.score > 0 ORDER BY g.score DESC LIMIT 10`,
+       WHERE g.game = $1 AND g.score > 0 AND NOT u.banned ORDER BY g.score DESC LIMIT 10`,
       [req.params.game]
     );
     res.json(r.rows);

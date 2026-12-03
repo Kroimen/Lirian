@@ -13,7 +13,7 @@ module.exports = function ({ app, io, q, auth, wrap }) {
               EXISTS (SELECT 1 FROM post_likes WHERE post_id = p.id AND user_id = $1) AS liked,
               (SELECT count(*)::int FROM post_comments WHERE post_id = p.id) AS comments
        FROM posts p JOIN users u ON u.id = p.user_id
-       WHERE p.id < $2 ORDER BY p.id DESC LIMIT 10`,
+       WHERE p.id < $2 AND NOT u.banned ORDER BY p.id DESC LIMIT 10`,
       [req.user.id, before]
     );
     res.json(r.rows);
@@ -64,7 +64,7 @@ module.exports = function ({ app, io, q, auth, wrap }) {
   app.get('/api/posts/:id/comments', auth, wrap(async (req, res) => {
     const r = await q(
       `SELECT c.id, c.user_id, u.username, c.text, c.created_at
-       FROM post_comments c JOIN users u ON u.id = c.user_id WHERE c.post_id = $1 ORDER BY c.id LIMIT 200`,
+       FROM post_comments c JOIN users u ON u.id = c.user_id WHERE c.post_id = $1 AND NOT u.banned ORDER BY c.id LIMIT 200`,
       [idOf(req.params.id)]
     );
     res.json(r.rows);

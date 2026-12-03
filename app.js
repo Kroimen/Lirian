@@ -52,6 +52,7 @@ async function api(path, opts = {}) {
     throw new Error('Нет связи с сервером. Проверьте интернет и попробуйте ещё раз');
   }
   const data = await r.json().catch(() => ({}));
+  if (r.status === 403 && data.banned) { alert('Аккаунт заблокирован' + (data.reason ? '\nПричина: ' + data.reason : '')); logout(); }
   if (r.status === 401 && path !== 'login') logout();   // токен устарел или аккаунта больше нет
   if (!r.ok) throw new Error(data.error || 'Ошибка сервера (' + r.status + ')');
   return data;
@@ -63,6 +64,7 @@ function renderMe() {
   $('profAvatar').replaceChildren(makeAvatar(me, false));
   $('profName').textContent = me.username;
   $('profHandle').textContent = me.handle ? '@' + me.handle : '';
+  paintAdmin();
   $('profBio').textContent = me.bio || '';
   $('removePhoto').classList.toggle('hidden', !me.has_avatar);
 }
@@ -135,6 +137,7 @@ async function start() {
   socket.on('users-changed', loadUsers);
   socket.on('groups-changed', loadUsers);
   socket.on('chess-update', (d) => onChessUpdate(d));
+  socket.on('reports-changed', refreshMe);
   socket.on('feed-changed', ({ by }) => { if (by !== me.id) onFeedChanged(); });
   socket.on('wallpaper-changed', async () => {
     try { me = await api('me'); store.set('me', JSON.stringify(me)); applyWallpaper(); } catch { /* ничего */ }
@@ -360,9 +363,10 @@ initAuth();
 initGroups();
 initProfile();
 initPicker();
+initModeration();
 initTabs();
 initFeed();
 initGames();
-$('ver').textContent = 'версия 19 · готово';
+$('ver').textContent = 'версия 20 · готово';
 if (token && me) start();
 // END

@@ -10,6 +10,12 @@ function postCard(p) {
   const who = el('div', 'post-who');
   who.append(el('b', null, p.username), el('span', 'sub', (p.handle ? '@' + p.handle + ' · ' : '') + postTime(p.created_at)));
   head.append(who);
+  if (p.user_id !== me.id) {
+    const flag = el('button', 'member-x', '🚩');
+    flag.title = 'Пожаловаться';
+    flag.onclick = () => openReport({ id: p.user_id, username: p.username, handle: p.handle }, 'post:' + p.id);
+    head.append(flag);
+  }
   if (p.user_id === me.id) {
     const del = el('button', 'member-x', '🗑');
     del.title = 'Удалить публикацию';

@@ -29,7 +29,7 @@ function initAuth() {
     const { ok, data } = await post(kind, { handle: name, name: $('regName').value.trim(), password: pass });
     clearTimeout(slow);
     $('login').disabled = false; $('register').disabled = false;
-    if (!ok) { show(data.error || 'Ошибка сервера'); return; }
+    if (!ok) { show((data.error || 'Ошибка сервера') + (data.reason ? ': ' + data.reason : '')); return; }
     done(data);
   }
   $('login').onclick = () => { $('regNameWrap').classList.add('hidden'); $('register').textContent = 'Создать аккаунт'; passAuth('login'); };
@@ -76,7 +76,7 @@ function initAuth() {
     const { ok, data } = await post('verify', { email, code, handle: $('newHandle').value.trim(), name: $('newName').value.trim() });
     $('verify').disabled = false;
     if (data.needUsername) { $('nameField').classList.remove('hidden'); $('newHandle').focus(); show(data.error || ''); return; }
-    if (!ok) { show(data.error || 'Ошибка сервера'); return; }
+    if (!ok) { show((data.error || 'Ошибка сервера') + (data.reason ? ': ' + data.reason : '')); return; }
     done(data);
   }
   $('getCode').onclick = sendCode;

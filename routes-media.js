@@ -5,12 +5,15 @@ module.exports = function ({ app, io, q, auth, wrap, chat }) {
 app.get('/api/me', auth, wrap(async (req, res) => {
   const r = await q(
     `SELECT id, username, handle, bio, avatar_v, (avatar IS NOT NULL) AS has_avatar,
-            (password_hash IS NOT NULL) AS has_password,
+            (password_hash IS NOT NULL) AS has_password, is_admin,
+            (SELECT count(*)::int FROM reports WHERE status = 'open') AS open_reports,
             wallpaper, wallpaper_v, (wallpaper_img IS NOT NULL) AS has_wallpaper_img
      FROM users WHERE id = $1`,
     [req.user.id]
   );
-  res.json(r.rows[0]);
+  const me = r.rows[0];
+  if (!me.is_admin) delete me.open_reports;   // число жалоб видит только администратор
+  res.json(me);
 }));
 
 // Аватарки хранятся в базе (клиент заранее уменьшает их до 256x256 JPEG)

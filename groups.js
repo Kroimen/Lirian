@@ -61,6 +61,12 @@ async function openGroupInfo() {
     const row = el('div', 'pick-row');
     const tag = (u.id === groupInfo.owner_id ? ' · владелец' : '') + (u.id === me.id ? ' (ты)' : '');
     row.append(makeAvatar(u, false), el('span', 'n', u.username + (u.handle ? ' @' + u.handle : '') + tag));
+    if (u.id !== me.id) {
+      const flag = el('button', 'member-x', '🚩');
+      flag.title = 'Пожаловаться';
+      flag.onclick = () => { $('groupModal').classList.add('hidden'); openReport(u, 'group:' + gid); };
+      row.append(flag);
+    }
     if (mine && u.id !== me.id) {
       const x = el('button', 'member-x', '✕');
       x.title = 'Убрать из группы';

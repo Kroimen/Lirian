@@ -18,7 +18,7 @@ module.exports = function ({ q, io }) {
       row.from_name = (await q('SELECT username FROM users WHERE id = $1', [from])).rows[0].username;
       rooms = members.rows.map((m) => 'user:' + m.user_id);
     } else {
-      if (to < 1 || !(await q('SELECT 1 FROM users WHERE id = $1', [to])).rowCount) return null;
+      if (to < 1 || !(await q('SELECT 1 FROM users WHERE id = $1 AND NOT banned', [to])).rowCount) return null;
       const r = await q(
         `INSERT INTO messages (from_id, to_id, text, image, image_type, sticker_id) VALUES ($1, $2, $3, $4, $5, $6)
          RETURNING id, from_id, to_id, NULL::int AS group_id, text, created_at, (image IS NOT NULL) AS has_image, sticker_id`,
