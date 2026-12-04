@@ -83,11 +83,9 @@ async function toSquareJpeg(file, size = 256) {
   c.getContext('2d').drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, size, size);
   return new Promise((res) => c.toBlob(res, 'image/jpeg', 0.85));
 }
-function openProfile() { $('profErr').textContent = ''; renderMe(); $('profile').classList.remove('hidden'); }
-function closeProfile() { $('profile').classList.add('hidden'); }
+function openProfile() { $('profErr').textContent = ''; setTab('profile'); }
+function closeProfile() { /* профиль теперь вкладка: остаётся открытым под окнами настроек */ }
 $('menu').onclick = openProfile;
-$('closeProfile').onclick = closeProfile;
-$('profile').addEventListener('click', (e) => { if (e.target.id === 'profile') closeProfile(); });
 $('logoutBtn').onclick = () => { if (confirm('Выйти из аккаунта?')) logout(); };
 $('pickPhoto').onclick = () => $('file').click();
 $('file').onchange = async () => {
@@ -138,6 +136,7 @@ async function start() {
   socket.on('groups-changed', loadUsers);
   socket.on('chess-update', (d) => onChessUpdate(d));
   socket.on('reports-changed', refreshMe);
+  socket.on('notify', onNotify);
   socket.on('feed-changed', ({ by }) => { if (by !== me.id) onFeedChanged(); });
   socket.on('wallpaper-changed', async () => {
     try { me = await api('me'); store.set('me', JSON.stringify(me)); applyWallpaper(); } catch { /* ничего */ }
@@ -364,9 +363,10 @@ initGroups();
 initProfile();
 initPicker();
 initModeration();
+initNotifs();
 initTabs();
 initFeed();
 initGames();
-$('ver').textContent = 'версия 20 · готово';
+$('ver').textContent = 'версия 21 · готово';
 if (token && me) start();
 // END

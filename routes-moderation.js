@@ -1,7 +1,7 @@
 // Жалобы на пользователей и блокировки. Модератор (администратор) отмечен в базе флагом is_admin
 const REASONS = { spam: 'Спам', abuse: 'Оскорбления или травля', scam: 'Мошенничество', nsfw: 'Неприемлемый контент', fake: 'Выдаёт себя за другого', other: 'Другое' };
 
-module.exports = function ({ app, io, q, auth, wrap }) {
+module.exports = function ({ app, io, q, auth, wrap, notify }) {
   const idOf = (v) => { const n = Number(v); return Number.isInteger(n) && n > 0 ? n : 0; };
   const adminOnly = (req, res, next) => (req.user.is_admin ? next() : res.status(403).json({ error: 'Нет доступа' }));
   const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
@@ -42,6 +42,9 @@ module.exports = function ({ app, io, q, auth, wrap }) {
     if (dup.rowCount) return res.status(400).json({ error: 'Ты уже пожаловался на этого пользователя. Жалоба на рассмотрении' });
     await q('INSERT INTO reports (reporter_id, target_id, reason, details, context) VALUES ($1, $2, $3, $4, $5)',
       [me, target, b.reason, clip(b.details, 300), clip(b.context, 40)]);
+    // тебе: подтверждение; ему: что на него пожаловались (без указания, кто именно)
+    await notify.push(me, 'report_sent', { actor: target, data: b.reason });
+    await notify.push(target, 'report_received', { data: b.reason });
     await notifyAdmins();
     res.json({ ok: true });
   }));

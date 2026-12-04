@@ -30,6 +30,11 @@ module.exports = async function initDb(q) {
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(), resolved_by INTEGER, resolved_at TIMESTAMPTZ
   )`);
   await q('CREATE INDEX IF NOT EXISTS idx_reports_status ON reports (status, id)');
+  await q(`CREATE TABLE IF NOT EXISTS notifications (
+    id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL, type TEXT NOT NULL, actor_id INTEGER, post_id INTEGER,
+    data TEXT NOT NULL DEFAULT '', seen BOOLEAN NOT NULL DEFAULT false, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  )`);
+  await q('CREATE INDEX IF NOT EXISTS idx_notif_user ON notifications (user_id, id)');
   // Первый администратор: пока админов нет, переменная ADMIN_HANDLE назначает его по юзернейму (потом её лучше убрать)
   if (process.env.ADMIN_HANDLE) {
     await q('UPDATE users SET is_admin = true WHERE handle = $1 AND NOT EXISTS (SELECT 1 FROM users WHERE is_admin)', [process.env.ADMIN_HANDLE.trim().replace(/^@/, '').toLowerCase()]);

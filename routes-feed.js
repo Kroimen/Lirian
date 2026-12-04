@@ -1,7 +1,7 @@
 // Лента публикаций: посты с фото, лайки, комментарии
 const express = require('express');
 
-module.exports = function ({ app, io, q, auth, wrap }) {
+module.exports = function ({ app, io, q, auth, wrap, notify }) {
   const idOf = (v) => { const n = Number(v); return Number.isInteger(n) && n > 0 ? n : 0; };
 
   app.get('/api/posts', auth, wrap(async (req, res) => {
@@ -54,9 +54,14 @@ module.exports = function ({ app, io, q, auth, wrap }) {
   // Лайк работает как переключатель
   app.post('/api/posts/:id/like', auth, wrap(async (req, res) => {
     const id = idOf(req.params.id), uid = req.user.id;
-    if (!(await q('SELECT 1 FROM posts WHERE id = $1', [id])).rowCount) return res.status(404).json({ error: 'Пост не найден' });
+    const post = (await q('SELECT user_id FROM posts WHERE id = $1', [id])).rows[0];
+    if (!post) return res.status(404).json({ error: 'Пост не найден' });
     const del = await q('DELETE FROM post_likes WHERE post_id = $1 AND user_id = $2', [id, uid]);
-    if (!del.rowCount) await q('INSERT INTO post_likes (post_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [id, uid]);
+    await notify.drop('like', uid, id);   // повторные лайки не плодят уведомления
+    if (!del.rowCount) {
+      await q('INSERT INTO post_likes (post_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [id, uid]);
+      await notify.push(post.user_id, 'like', { actor: uid, post: id });
+    }
     const n = (await q('SELECT count(*)::int AS n FROM post_likes WHERE post_id = $1', [id])).rows[0].n;
     res.json({ liked: !del.rowCount, likes: n });
   }));
@@ -74,8 +79,10 @@ module.exports = function ({ app, io, q, auth, wrap }) {
     const id = idOf(req.params.id);
     const text = String((req.body || {}).text || '').trim().slice(0, 300);
     if (!text) return res.status(400).json({ error: 'Напиши комментарий' });
-    if (!(await q('SELECT 1 FROM posts WHERE id = $1', [id])).rowCount) return res.status(404).json({ error: 'Пост не найден' });
+    const post = (await q('SELECT user_id FROM posts WHERE id = $1', [id])).rows[0];
+    if (!post) return res.status(404).json({ error: 'Пост не найден' });
     const r = await q('INSERT INTO post_comments (post_id, user_id, text) VALUES ($1, $2, $3) RETURNING id, user_id, text, created_at', [id, req.user.id, text]);
+    await notify.push(post.user_id, 'comment', { actor: req.user.id, post: id, data: text.slice(0, 80) });
     res.json({ ...r.rows[0], username: req.user.username });
   }));
 

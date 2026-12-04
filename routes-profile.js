@@ -76,6 +76,8 @@ module.exports = function ({ app, io, q, pool, auth, wrap }) {
       await c.query('DELETE FROM post_comments WHERE user_id = $1 OR post_id IN (SELECT id FROM posts WHERE user_id = $1)', [id]);
       await c.query('DELETE FROM posts WHERE user_id = $1', [id]);
       await c.query('DELETE FROM game_saves WHERE user_id = $1', [id]);
+      await c.query('DELETE FROM reports WHERE reporter_id = $1 OR target_id = $1', [id]);
+      await c.query('DELETE FROM notifications WHERE user_id = $1 OR actor_id = $1', [id]);
       await c.query('DELETE FROM chess_games WHERE white_id = $1 OR black_id = $1', [id]);
       await c.query('DELETE FROM stickers WHERE pack_id IN (SELECT id FROM sticker_packs WHERE owner_id = $1)', [id]);
       await c.query('DELETE FROM user_packs WHERE user_id = $1 OR pack_id IN (SELECT id FROM sticker_packs WHERE owner_id = $1)', [id]);

@@ -37,7 +37,7 @@ const io = new Server(server);
 app.get('/', (req, res) => res.sendFile(__dirname + '/index.html'));
 // Файлы страницы лежат в корне репозитория, поэтому отдаём только перечисленные
 const CLIENT_FILES = ['base.css', 'extra.css', 'social.css', 'photos.js', 'wallpapers.js', 'security.js', 'auth.js', 'groups.js',
-  'tabs.js', 'feed.js', 'games.js', 'game-clicker.js', 'game-flappy.js', 'game-tama.js', 'chess-engine.js', 'chess-online.js', 'game-chess.js', 'moderation.js',
+  'tabs.js', 'feed.js', 'games.js', 'game-clicker.js', 'game-flappy.js', 'game-tama.js', 'chess-engine.js', 'chess-online.js', 'game-chess.js', 'moderation.js', 'notifs.js',
   'profile.js', 'emoji.js', 'stickers.js', 'app.js'];
 for (const f of ['logo.jpg', 'privacy.html', ...CLIENT_FILES]) {
   app.get('/' + f, (req, res) => res.sendFile(__dirname + '/' + f));
@@ -107,10 +107,12 @@ require('./routes-media')({ app, io, q, auth, wrap, chat });
 require('./routes-groups')({ app, io, q, auth, wrap });
 require('./routes-profile')({ app, io, q, pool, auth, wrap });
 require('./routes-stickers')({ app, q, auth, wrap, chat });
-require('./routes-feed')({ app, io, q, auth, wrap });
+const notify = require('./notify')({ q, io });
+require('./routes-feed')({ app, io, q, auth, wrap, notify });
+require('./routes-notify')({ app, q, auth, wrap });
 require('./routes-games')({ app, q, auth, wrap });
 require('./routes-chess')({ app, io, q, auth, wrap });
-require('./routes-moderation')({ app, io, q, auth, wrap });
+require('./routes-moderation')({ app, io, q, auth, wrap, notify });
 
 // Список собеседников с последним сообщением для превью
 app.get('/api/users', auth, wrap(async (req, res) => {

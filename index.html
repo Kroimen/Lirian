@@ -65,7 +65,7 @@
       </div>
     </div>
     <div id="err"></div>
-    <div class="ver" id="ver">версия 20 · скрипт не запущен</div>
+    <div class="ver" id="ver">версия 21 · скрипт не запущен</div>
   </div>
 </div>
 
@@ -148,6 +148,33 @@
       <div id="gameRoot"></div>
     </div>
   </section>
+
+  <section id="notifView" class="view">
+    <div class="view-head"><div class="view-title">Уведомления</div><button id="notifClear" type="button" class="pbtn">Очистить</button></div>
+    <div id="notifList"></div>
+  </section>
+
+  <section id="profileView" class="view">
+    <div class="view-head"><div class="view-title">Профиль</div></div>
+    <div class="profile-page">
+    <div id="profAvatar" class="prof-avatar"></div>
+    <div class="prof-name" id="profName"></div>
+    <div class="sub" id="profHandle"></div>
+    <div class="prof-bio" id="profBio"></div>
+    <input type="file" id="file" accept="image/*" class="hidden">
+    <div class="prof-btns">
+      <button id="pickPhoto" type="button" class="pbtn primary">Выбрать фото</button>
+      <button id="removePhoto" type="button" class="pbtn">Убрать фото</button>
+    </div>
+    <div id="profErr" class="prof-err"></div>
+    <button id="editProfile" type="button" class="pbtn">Изменить профиль</button>
+    <button id="openWall" type="button" class="pbtn">Обои чата</button>
+    <button id="openPass" type="button" class="pbtn">Сменить пароль</button>
+    <button id="logoutAll" type="button" class="pbtn">Выйти на всех устройствах</button>
+    <button id="logoutBtn" type="button" class="pbtn danger">Выйти из аккаунта</button>
+    <button id="deleteAcc" type="button" class="pbtn danger">Удалить аккаунт</button>
+    </div>
+  </section>
 </div>
 
 <div id="lightbox" class="hidden"><img id="lightImg" alt=""></div>
@@ -155,7 +182,9 @@
 <nav id="tabbar" class="hidden">
   <button type="button" data-tab="feed"><b>📷</b>Лента<span id="tabFeedDot" class="tab-dot plain hidden"></span></button>
   <button type="button" data-tab="chats" class="on"><b>💬</b>Чаты<span id="tabChatsBadge" class="tab-dot hidden"></span></button>
+  <button type="button" data-tab="notifs"><b>🔔</b>Уведомления<span id="tabNotifBadge" class="tab-dot hidden"></span></button>
   <button type="button" data-tab="games"><b>🎮</b>Игры<span id="tabGamesDot" class="tab-dot plain hidden"></span></button>
+  <button type="button" data-tab="profile"><b>👤</b>Профиль</button>
 </nav>
 
 <div id="postModal" class="modal hidden">
@@ -296,27 +325,6 @@
   </div>
 </div>
 
-<div id="profile" class="modal hidden">
-  <div class="modal-card">
-    <div id="profAvatar" class="prof-avatar"></div>
-    <div class="prof-name" id="profName"></div>
-    <div class="sub" id="profHandle"></div>
-    <div class="prof-bio" id="profBio"></div>
-    <input type="file" id="file" accept="image/*" class="hidden">
-    <div class="prof-btns">
-      <button id="pickPhoto" type="button" class="pbtn primary">Выбрать фото</button>
-      <button id="removePhoto" type="button" class="pbtn">Убрать фото</button>
-    </div>
-    <div id="profErr" class="prof-err"></div>
-    <button id="editProfile" type="button" class="pbtn">Изменить профиль</button>
-    <button id="openWall" type="button" class="pbtn">Обои чата</button>
-    <button id="openPass" type="button" class="pbtn">Сменить пароль</button>
-    <button id="logoutAll" type="button" class="pbtn">Выйти на всех устройствах</button>
-    <button id="logoutBtn" type="button" class="pbtn danger">Выйти из аккаунта</button>
-    <button id="deleteAcc" type="button" class="pbtn danger">Удалить аккаунт</button>
-    <button id="closeProfile" type="button" class="pbtn ghost">Закрыть</button>
-  </div>
-</div>
 
 <script src="/photos.js"></script>
 <script src="/wallpapers.js"></script>
@@ -324,6 +332,7 @@
 <script src="/auth.js"></script>
 <script src="/emoji.js"></script>
 <script src="/moderation.js"></script>
+<script src="/notifs.js"></script>
 <script src="/stickers.js"></script>
 <script src="/groups.js"></script>
 <script src="/tabs.js"></script>

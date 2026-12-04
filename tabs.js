@@ -13,6 +13,8 @@ function setTab(t) {
   if (t !== 'games') stopGame();
   if (t === 'feed') openFeedTab();
   if (t === 'games') { $('tabGamesDot').classList.add('hidden'); showGamesHub(); }
+  if (t === 'notifs') openNotifs();
+  if (t === 'profile') renderMe();
 }
 
 // Число непрочитанных чатов на значке вкладки «Чаты»
