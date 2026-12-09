@@ -367,6 +367,6 @@ initNotifs();
 initTabs();
 initFeed();
 initGames();
-$('ver').textContent = 'версия 21 · готово';
+$('ver').textContent = 'версия 22 · готово';
 if (token && me) start();
 // END

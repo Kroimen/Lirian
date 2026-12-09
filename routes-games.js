@@ -1,5 +1,5 @@
 // Игры: сохранения прогресса (синхронизируются между устройствами) и рейтинг друзей
-const GAMES = ['clicker', 'tama', 'flappy', 'chess'];
+const GAMES = ['clicker', 'tama', 'flappy', 'chess', 'checkers'];
 
 module.exports = function ({ app, q, auth, wrap }) {
   const known = (g) => GAMES.includes(g);

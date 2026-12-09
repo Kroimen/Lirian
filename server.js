@@ -37,7 +37,7 @@ const io = new Server(server);
 app.get('/', (req, res) => res.sendFile(__dirname + '/index.html'));
 // Файлы страницы лежат в корне репозитория, поэтому отдаём только перечисленные
 const CLIENT_FILES = ['base.css', 'extra.css', 'social.css', 'photos.js', 'wallpapers.js', 'security.js', 'auth.js', 'groups.js',
-  'tabs.js', 'feed.js', 'games.js', 'game-clicker.js', 'game-flappy.js', 'game-tama.js', 'chess-engine.js', 'chess-online.js', 'game-chess.js', 'moderation.js', 'notifs.js',
+  'tabs.js', 'feed.js', 'games.js', 'game-clicker.js', 'game-flappy.js', 'game-tama.js', 'chess-engine.js', 'chess-online.js', 'game-chess.js', 'checkers-engine.js', 'game-checkers.js', 'moderation.js', 'notifs.js',
   'profile.js', 'emoji.js', 'stickers.js', 'app.js'];
 for (const f of ['logo.jpg', 'privacy.html', ...CLIENT_FILES]) {
   app.get('/' + f, (req, res) => res.sendFile(__dirname + '/' + f));
