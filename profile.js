@@ -52,7 +52,7 @@ function initProfile() {
     } catch (e) { $('dErr').textContent = e.message; }
   };
 
-  $('closeContact').onclick = () => hide('contactModal');
+  $('closeContact').onclick = () => { hide('contactModal'); stopSong(); };
 
   // Старым аккаунтам нужно выбрать юзернейм (окно нельзя закрыть, пока он не задан)
   $('hSave').onclick = async () => {
@@ -90,6 +90,8 @@ function openContact() {
   $('cHandle').textContent = peer.handle ? '@' + peer.handle : '';
   $('cStatus').textContent = online.has(peer.id) ? 'в сети' : 'не в сети';
   $('cBio').textContent = peer.bio || 'Пока ничего о себе не рассказал(а)';
+  paintProfileCard($('cCard'), $('cCover'), $('cSong'), {});   // сначала чистый вид, потом подгружаем оформление
+  api('profile/' + peer.id).then((d) => paintProfileCard($('cCard'), $('cCover'), $('cSong'), d)).catch(() => {});
   $('contactModal').classList.remove('hidden');
 }
 // END

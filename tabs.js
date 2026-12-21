@@ -7,6 +7,7 @@ function showTabs() {
 }
 
 function setTab(t) {
+  stopSong();
   curTab = t;
   $('app').dataset.tab = t;
   document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));

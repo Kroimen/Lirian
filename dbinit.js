@@ -35,6 +35,12 @@ module.exports = async function initDb(q) {
     data TEXT NOT NULL DEFAULT '', seen BOOLEAN NOT NULL DEFAULT false, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
   )`);
   await q('CREATE INDEX IF NOT EXISTS idx_notif_user ON notifications (user_id, id)');
+  await q(`CREATE TABLE IF NOT EXISTS profile_extra (
+    user_id INTEGER PRIMARY KEY, cover BYTEA, cover_v INTEGER NOT NULL DEFAULT 0, cover_style TEXT NOT NULL DEFAULT '',
+    bg TEXT NOT NULL DEFAULT '', frame TEXT NOT NULL DEFAULT '',
+    song_title TEXT NOT NULL DEFAULT '', song_artist TEXT NOT NULL DEFAULT '', song_url TEXT NOT NULL DEFAULT '',
+    song_audio BYTEA, song_mime TEXT, song_v INTEGER NOT NULL DEFAULT 0
+  )`);
   // Первый администратор: пока админов нет, переменная ADMIN_HANDLE назначает его по юзернейму (потом её лучше убрать)
   if (process.env.ADMIN_HANDLE) {
     await q('UPDATE users SET is_admin = true WHERE handle = $1 AND NOT EXISTS (SELECT 1 FROM users WHERE is_admin)', [process.env.ADMIN_HANDLE.trim().replace(/^@/, '').toLowerCase()]);

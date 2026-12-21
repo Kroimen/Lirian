@@ -37,7 +37,7 @@ const io = new Server(server);
 app.get('/', (req, res) => res.sendFile(__dirname + '/index.html'));
 // Файлы страницы лежат в корне репозитория, поэтому отдаём только перечисленные
 const CLIENT_FILES = ['base.css', 'extra.css', 'social.css', 'photos.js', 'wallpapers.js', 'security.js', 'auth.js', 'groups.js',
-  'tabs.js', 'feed.js', 'games.js', 'game-clicker.js', 'game-flappy.js', 'game-tama.js', 'chess-engine.js', 'chess-online.js', 'game-chess.js', 'checkers-engine.js', 'game-checkers.js', 'moderation.js', 'notifs.js',
+  'tabs.js', 'feed.js', 'games.js', 'game-clicker.js', 'game-flappy.js', 'game-tama.js', 'chess-engine.js', 'chess-online.js', 'game-chess.js', 'checkers-engine.js', 'game-checkers.js', 'profile-style.js', 'style-editor.js', 'moderation.js', 'notifs.js',
   'profile.js', 'emoji.js', 'stickers.js', 'app.js'];
 for (const f of ['logo.jpg', 'privacy.html', ...CLIENT_FILES]) {
   app.get('/' + f, (req, res) => res.sendFile(__dirname + '/' + f));
@@ -110,6 +110,7 @@ require('./routes-stickers')({ app, q, auth, wrap, chat });
 const notify = require('./notify')({ q, io });
 require('./routes-feed')({ app, io, q, auth, wrap, notify });
 require('./routes-notify')({ app, q, auth, wrap });
+require('./routes-profile-style')({ app, io, q, auth, wrap });
 require('./routes-games')({ app, q, auth, wrap });
 require('./routes-chess')({ app, io, q, auth, wrap });
 require('./routes-moderation')({ app, io, q, auth, wrap, notify });
@@ -117,7 +118,8 @@ require('./routes-moderation')({ app, io, q, auth, wrap, notify });
 // Список собеседников с последним сообщением для превью
 app.get('/api/users', auth, wrap(async (req, res) => {
   const r = await q(
-    `SELECT u.id, u.username, u.handle, u.bio, u.avatar_v, (u.avatar IS NOT NULL) AS has_avatar, lm.text AS last_text, lm.from_id AS last_from, lm.created_at AS last_at, lm.has_image AS last_image, lm.sticker_id AS last_sticker
+    `SELECT u.id, u.username, u.handle, u.bio, u.avatar_v, (u.avatar IS NOT NULL) AS has_avatar,
+            (SELECT frame FROM profile_extra WHERE user_id = u.id) AS frame, lm.text AS last_text, lm.from_id AS last_from, lm.created_at AS last_at, lm.has_image AS last_image, lm.sticker_id AS last_sticker
      FROM users u
      LEFT JOIN LATERAL (
        SELECT m.text, m.from_id, m.created_at, (m.image IS NOT NULL) AS has_image, m.sticker_id FROM messages m

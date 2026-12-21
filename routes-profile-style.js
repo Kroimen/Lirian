@@ -17,7 +17,7 @@ function audioMime(b) {
 
 module.exports = function ({ app, io, q, auth, wrap }) {
   const idOf = (v) => { const n = Number(v); return Number.isInteger(n) && n > 0 ? n : 0; };
-  const clip = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, n);
+  const clip = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001F\u007F]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
   const ensure = (uid) => q('INSERT INTO profile_extra (user_id) VALUES ($1) ON CONFLICT DO NOTHING', [uid]);
 
   // Профиль любого пользователя вместе с оформлением

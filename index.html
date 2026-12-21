@@ -65,7 +65,7 @@
       </div>
     </div>
     <div id="err"></div>
-    <div class="ver" id="ver">версия 22 · скрипт не запущен</div>
+    <div class="ver" id="ver">версия 23 · скрипт не запущен</div>
   </div>
 </div>
 
@@ -157,10 +157,14 @@
   <section id="profileView" class="view">
     <div class="view-head"><div class="view-title">Профиль</div></div>
     <div class="profile-page">
-    <div id="profAvatar" class="prof-avatar"></div>
+    <div class="pcard" id="pcard">
+      <div class="pcover" id="pcover"></div>
+      <div id="profAvatar" class="prof-avatar"></div>
     <div class="prof-name" id="profName"></div>
     <div class="sub" id="profHandle"></div>
     <div class="prof-bio" id="profBio"></div>
+      <div class="psong hidden" id="pSong"></div>
+    </div>
     <input type="file" id="file" accept="image/*" class="hidden">
     <div class="prof-btns">
       <button id="pickPhoto" type="button" class="pbtn primary">Выбрать фото</button>
@@ -332,6 +336,8 @@
 <script src="/auth.js"></script>
 <script src="/emoji.js"></script>
 <script src="/moderation.js"></script>
+<script src="/profile-style.js"></script>
+<script src="/style-editor.js"></script>
 <script src="/notifs.js"></script>
 <script src="/stickers.js"></script>
 <script src="/groups.js"></script>

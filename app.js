@@ -149,7 +149,7 @@ async function start() {
     if (peer && peer.id === id) { peer = u; updateHeader(); }
     renderUsers();
   });
-  try { me = await api('me'); store.set('me', JSON.stringify(me)); renderMe(); applyWallpaper(); checkHandle(); } catch { /* при 401 api() сам разлогинит */ }
+  try { me = await api('me'); store.set('me', JSON.stringify(me)); renderMe(); applyWallpaper(); checkHandle(); loadMyStyle(); } catch { /* при 401 api() сам разлогинит */ }
   try { await loadUsers(); } catch { logout(); }
 }
 
@@ -170,8 +170,10 @@ const noteAvatar = () => el('div', 'avatar fav', '★');
 
 function makeAvatar(u, withStatus) {
   const a = el('div', 'avatar');
-  if (u.has_avatar) a.style.background = 'center / cover url(/api/avatar/' + u.id + '?v=' + (u.avatar_v || 0) + ')';
-  else { a.style.background = gradient(u.id); a.textContent = (Array.from(u.username || '?')[0] || '?').toUpperCase(); }
+  let layer;
+  if (u.has_avatar) layer = 'center / cover url(/api/avatar/' + u.id + '?v=' + (u.avatar_v || 0) + ')';
+  else { layer = gradient(u.id); a.textContent = (Array.from(u.username || '?')[0] || '?').toUpperCase(); }
+  applyFrame(a, layer, u.frame);   // рамка, если выбрана
   if (withStatus && online.has(u.id)) a.append(el('span', 'status'));
   return a;
 }
@@ -363,10 +365,11 @@ initGroups();
 initProfile();
 initPicker();
 initModeration();
+initStyleEditor();
 initNotifs();
 initTabs();
 initFeed();
 initGames();
-$('ver').textContent = 'версия 22 · готово';
+$('ver').textContent = 'версия 23 · готово';
 if (token && me) start();
 // END
