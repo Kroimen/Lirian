@@ -41,6 +41,8 @@ function fmtDay(d) {
 }
 
 async function api(path, opts = {}) {
+  // Без входа запросов к серверу не шлём: иначе ответ 401 выкидывал бы на экран входа и страница перезагружалась бы по кругу
+  if (!token) throw new Error('Нужно войти в аккаунт');
   let r;
   try {
     r = await fetch('/api/' + path, {
@@ -49,7 +51,7 @@ async function api(path, opts = {}) {
       body: opts.body ? JSON.stringify(opts.body) : undefined,
     });
   } catch {
-    throw new Error('Нет связи с сервером. Проверьте интернет и попробуйте ещё раз');
+    throw new Error('Нет связи с сервером. Проверь интернет и попробуй ещё раз');
   }
   const data = await r.json().catch(() => ({}));
   if (r.status === 403 && data.banned) { alert('Аккаунт заблокирован' + (data.reason ? '\nПричина: ' + data.reason : '')); logout(); }
@@ -149,7 +151,7 @@ async function start() {
     if (peer && peer.id === id) { peer = u; updateHeader(); }
     renderUsers();
   });
-  try { me = await api('me'); store.set('me', JSON.stringify(me)); renderMe(); applyWallpaper(); checkHandle(); loadMyStyle(); } catch { /* при 401 api() сам разлогинит */ }
+  try { me = await api('me'); store.set('me', JSON.stringify(me)); renderMe(); applyWallpaper(); checkHandle(); loadMyStyle(); refreshNotifCount(); } catch { /* при 401 api() сам разлогинит */ }
   try { await loadUsers(); } catch { logout(); }
 }
 
@@ -370,6 +372,6 @@ initNotifs();
 initTabs();
 initFeed();
 initGames();
-$('ver').textContent = 'версия 23 · готово';
+$('ver').textContent = 'версия 24 · готово';
 if (token && me) start();
 // END

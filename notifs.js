@@ -57,6 +57,5 @@ function initNotifs() {
     if (!confirm('Удалить все уведомления?')) return;
     try { await api('notifications', { method: 'DELETE' }); openNotifs(); } catch (e) { toast(e.message); }
   };
-  refreshNotifCount();
 }
 // END
